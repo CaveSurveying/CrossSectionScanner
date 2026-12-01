@@ -49,31 +49,43 @@
 #include "sketch_file.h"
 
 constexpr long BAUD = 460800;
-constexpr int VIEW = 240;  // square scan view at the top of the portrait screen
+constexpr int GAP = 4;  // px between buttons and from the screen edges
+constexpr int VIEW = cyd::WIDTH;  // square scan view at the top of the portrait screen
 constexpr int MSG_Y = VIEW + ScanView::NOTES_H;
-constexpr int BTN_Y = 272, BTN_H = 42;
-// Scan screen buttons
-constexpr int PREV_X = 4, NEXT_X = 116, STEP_W = 44;
-constexpr int SCAN_X = 52, SCAN_W = 60;
-constexpr int STN_X = 164, STN_W = 32;
-constexpr int DRAW_X = 200, DRAW_W = 36;
+constexpr int MSG_TEXT_SIZE = 2;
+constexpr int BTN_H = cyd::mmToPx(8);  // a finger's width
+constexpr int BTN_Y = cyd::HEIGHT - GAP - BTN_H;
+// A button in the row across the bottom, placed by weights, GAP between and at the ends
+struct Slot {
+  int x, w;
+};
+constexpr int rowX(int before, int total) { return GAP + (cyd::WIDTH - GAP) * before / total; }
+constexpr Slot slot(int before, int weight, int total) {
+  return {rowX(before, total), rowX(before + weight, total) - rowX(before, total) - GAP};
+}
+// Scan screen buttons, < SCAN > Stn Draw
+constexpr int SCAN_ROW = 60;
+constexpr Slot PREV_BTN = slot(0, 10, SCAN_ROW), SCAN_BTN = slot(10, 16, SCAN_ROW), NEXT_BTN = slot(26, 10, SCAN_ROW),
+               STN_BTN = slot(36, 11, SCAN_ROW), DRAW_BTN = slot(47, 13, SCAN_ROW);
 // Station picker over the view, two columns, stations newest first in the first rows
 constexpr int STN_COLS = 2, STN_ROWS = 4, STN_CELL_W = VIEW / STN_COLS, STN_CELL_H = VIEW / (STN_ROWS + 2);
 // Station picker buttons in place of the scan screen's
-constexpr int PICK_CANCEL_X = 4, ACCEPT_X = 124, PICK_BTN_W = 112;
+constexpr Slot PICK_CANCEL_BTN = slot(0, 1, 2), ACCEPT_BTN = slot(1, 1, 2);
 // Drawing screen, a row of tools in place of the notes under the view, then Type, Cancel and Save
-constexpr int TOOL_Y = VIEW, TOOL_H = ScanView::NOTES_H, TOOL_W = VIEW / 5;
+constexpr int TOOL_COUNT = 5;
+constexpr int TOOL_Y = VIEW, TOOL_H = ScanView::NOTES_H, TOOL_W = VIEW / TOOL_COUNT;
 constexpr int UNDO_X = 0, REDO_X = TOOL_W, MOVE_X = 2 * TOOL_W, ZOOM_IN_X = 3 * TOOL_W, ZOOM_OUT_X = 4 * TOOL_W;
 constexpr unsigned long LONG_PRESS_MS = 600;  // holding - fits the scan and drawing
 constexpr unsigned long MOVE_REDRAW_MS = 150;  // while dragging the view
-constexpr int TYPE_X = 2, CANCEL_X = 82, SAVE_X = 162, EDIT_W = 76;
+constexpr Slot TYPE_BTN = slot(0, 1, 3), CANCEL_BTN = slot(1, 1, 3), SAVE_BTN = slot(2, 1, 3);
 // Line type picker over the view, a row of brush colours then the types in two columns
-constexpr int SWATCH_H = 32, SWATCH_W = VIEW / colours::BRUSH_COUNT;
+constexpr int SWATCH_H = cyd::mmToPx(5), SWATCH_W = VIEW / colours::BRUSH_COUNT;
 constexpr int PICK_W = VIEW / 2, PICK_H = (VIEW - SWATCH_H) / ((LineTypeInfo::COUNT + 1) / 2);
 constexpr unsigned long LIDAR_CHECK_MS = 2000;  // how often to look for a lidar while none is found
 constexpr int SCAN_TURNS = 1;
-constexpr int SNAP_PX = 10;  // SexyTopo's SNAP_TO_LINE_SENSITIVITY_DP, about 1 px per dp on this screen
-constexpr int MIN_LINE_PX = 10;  // SexyTopo's MINIMUM_DETAIL_SIZE_DP, smaller typed lines are dropped
+constexpr float PX_PER_DP = cyd::DPI / 160;  // Android's dp is 1/160 inch
+constexpr int SNAP_PX = (int)(10 * PX_PER_DP + 0.5f);  // SexyTopo's SNAP_TO_LINE_SENSITIVITY_DP
+constexpr int MIN_LINE_PX = (int)(10 * PX_PER_DP + 0.5f);  // SexyTopo's MINIMUM_DETAIL_SIZE_DP, smaller typed lines are dropped
 
 cyd::Display lcd;
 ScanView scanView;
@@ -105,6 +117,7 @@ String pickedStation;  // to be given on Accept, empty for no station
 bool inside(int x, int y, int bx, int bw, int by = BTN_Y, int bh = BTN_H) {
   return x >= bx && x < bx + bw && y >= by && y < by + bh;
 }
+bool inside(int x, int y, Slot b) { return inside(x, y, b.x, b.w); }
 bool insideTool(int x, int y, int bx) { return inside(x, y, bx, TOOL_W, TOOL_Y, TOOL_H); }
 
 // Large text if it fits the button, small if not, on two lines if it still doesn't fit
@@ -119,6 +132,10 @@ void drawButton(int x, int w, bool active, uint16_t colour, const char *text, in
   }
   lcd.drawString(String(text).substring(0, space - text), x + w / 2, y + h / 2 - 5);
   lcd.drawString(space + 1, x + w / 2, y + h / 2 + 5);
+}
+
+void drawButton(Slot b, bool active, uint16_t colour, const char *text) {
+  drawButton(b.x, b.w, active, colour, text);
 }
 
 void drawTool(int x, bool active, uint16_t colour, const char *text) {
@@ -139,37 +156,37 @@ void drawToolRow() {
 }
 
 void drawButtons() {
-  lcd.fillRect(0, BTN_Y, VIEW, BTN_H, TFT_BLACK);
+  lcd.fillRect(0, BTN_Y, cyd::WIDTH, BTN_H, TFT_BLACK);
   lcd.setTextColor(TFT_WHITE);
   lcd.setTextDatum(middle_center);
   if (drawing) {  // only Type while picking
     drawToolRow();
     lcd.setTextColor(TFT_WHITE);
     lcd.setTextDatum(middle_center);
-    drawButton(TYPE_X, EDIT_W, true, picking ? TFT_ORANGE : TFT_PURPLE, LineTypeInfo::of(lineType).label);
-    lcd.fillRect(TYPE_X + 10, BTN_Y + BTN_H - 7, EDIT_W - 20, 3, brushColour());  // the colour in use
-    drawButton(CANCEL_X, EDIT_W, !picking, TFT_NAVY, "Cancel");
-    drawButton(SAVE_X, EDIT_W, !picking, TFT_DARKGREEN, "Save");
+    drawButton(TYPE_BTN, true, picking ? TFT_ORANGE : TFT_PURPLE, LineTypeInfo::of(lineType).label);
+    lcd.fillRect(TYPE_BTN.x + 10, BTN_Y + BTN_H - 7, TYPE_BTN.w - 20, 3, brushColour());  // the colour in use
+    drawButton(CANCEL_BTN, !picking, TFT_NAVY, "Cancel");
+    drawButton(SAVE_BTN, !picking, TFT_DARKGREEN, "Save");
   } else if (choosingStation) {
-    drawButton(PICK_CANCEL_X, PICK_BTN_W, true, TFT_NAVY, "Cancel");
-    drawButton(ACCEPT_X, PICK_BTN_W, true, TFT_DARKGREEN, "Accept");
+    drawButton(PICK_CANCEL_BTN, true, TFT_NAVY, "Cancel");
+    drawButton(ACCEPT_BTN, true, TFT_DARKGREEN, "Accept");
   } else {
-    drawButton(PREV_X, STEP_W, shown > 0, TFT_NAVY, "<");
-    drawButton(SCAN_X, SCAN_W, lidarFound && !scanning, TFT_DARKGREEN,
-               scanning ? "Scanning" : lidarFound ? "SCAN" : "No lidar");
-    drawButton(NEXT_X, STEP_W, shown < store.count() - 1, TFT_NAVY, ">");
-    drawButton(STN_X, STN_W, shown >= 0, TFT_PURPLE, "Stn");
-    drawButton(DRAW_X, DRAW_W, scanView.count() > 0, TFT_PURPLE, "Draw");
+    drawButton(PREV_BTN, shown > 0, TFT_NAVY, "<");
+    drawButton(SCAN_BTN, lidarFound && !scanning, TFT_DARKGREEN, scanning ? "Scanning" : lidarFound ? "SCAN" : "No lidar");
+    drawButton(NEXT_BTN, shown < store.count() - 1, TFT_NAVY, ">");
+    drawButton(STN_BTN, shown >= 0, TFT_PURPLE, "Stn");
+    drawButton(DRAW_BTN, scanView.count() > 0, TFT_PURPLE, "Draw");
   }
   lcd.setTextDatum(top_left);
 }
 
 void showMessage(const String &text) {
-  lcd.fillRect(0, MSG_Y, VIEW, BTN_Y - MSG_Y, TFT_BLACK);
+  lcd.fillRect(0, MSG_Y, cyd::WIDTH, BTN_Y - MSG_Y, TFT_BLACK);
   lcd.setTextColor(TFT_YELLOW);
-  lcd.setTextSize(1);
-  lcd.setCursor(4, MSG_Y + 1);
+  lcd.setTextSize(MSG_TEXT_SIZE);
+  lcd.setCursor(GAP, MSG_Y + 1);
   lcd.print(text);
+  lcd.setTextSize(1);
 }
 
 // The shown scan's station and how far it has got, and whether SexyTopo is connected
@@ -620,15 +637,15 @@ void readSerial() {
 
 void pressScanScreen(int x, int y) {
   lcd.fillCircle(x, y, 3, TFT_YELLOW);  // shows where the touch landed
-  if (inside(x, y, SCAN_X, SCAN_W) && lidarFound) startScan();
-  if (inside(x, y, PREV_X, STEP_W) && shown > 0) showSaved(shown - 1);
-  if (inside(x, y, NEXT_X, STEP_W) && shown < store.count() - 1) showSaved(shown + 1);
-  if (inside(x, y, STN_X, STN_W) && shown >= 0) showStationPicker(true);
-  if (inside(x, y, DRAW_X, DRAW_W) && scanView.count() > 0) openDrawing();
+  if (inside(x, y, SCAN_BTN) && lidarFound) startScan();
+  if (inside(x, y, PREV_BTN) && shown > 0) showSaved(shown - 1);
+  if (inside(x, y, NEXT_BTN) && shown < store.count() - 1) showSaved(shown + 1);
+  if (inside(x, y, STN_BTN) && shown >= 0) showStationPicker(true);
+  if (inside(x, y, DRAW_BTN) && scanView.count() > 0) openDrawing();
 }
 
 void pressDrawingButtons(int x, int y) {
-  if (inside(x, y, TYPE_X, EDIT_W)) {
+  if (inside(x, y, TYPE_BTN)) {
     showPicker(!picking);
     return;
   }
@@ -651,8 +668,8 @@ void pressDrawingButtons(int x, int y) {
     zoomOutHeld = true;
     zoomOutPressedAt = millis();
   }
-  if (inside(x, y, CANCEL_X, EDIT_W)) cancelDrawing();
-  if (inside(x, y, SAVE_X, EDIT_W)) saveDrawing();
+  if (inside(x, y, CANCEL_BTN)) cancelDrawing();
+  if (inside(x, y, SAVE_BTN)) saveDrawing();
 }
 
 // - zooms out when let go, or fits the scan and drawing at x1 once held
@@ -713,8 +730,8 @@ void readTouch() {
     else if (pressed) pressDrawingButtons(x, y);
   } else if (choosingStation) {
     if (pressed && scanView.inView(x, y)) pressStationPicker(x, y);
-    else if (pressed && inside(x, y, PICK_CANCEL_X, PICK_BTN_W)) showStationPicker(false);
-    else if (pressed && inside(x, y, ACCEPT_X, PICK_BTN_W)) acceptStation();
+    else if (pressed && inside(x, y, PICK_CANCEL_BTN)) showStationPicker(false);
+    else if (pressed && inside(x, y, ACCEPT_BTN)) acceptStation();
   } else if (drawing) {
     if (zoomOutHeld) holdZoomOut(touched);
     else if (moving) penMoving(touched, x, y);

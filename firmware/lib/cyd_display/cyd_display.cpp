@@ -4,7 +4,8 @@
 
 namespace cyd {
 namespace {
-// Starting values until the first calibration, from PlayDisplay-touch.yaml (raw at the screen edges)
+// Rough starting values (raw at the CYD's screen edges), only until the first calibration, which runs
+// at start-up when none is stored
 constexpr float RAW_X_LEFT = 3800, RAW_X_RIGHT = 260, RAW_Y_TOP = 250, RAW_Y_BOTTOM = 3750;
 constexpr TouchCalibration DEFAULT_CAL = {
     (WIDTH - 1) / (RAW_X_RIGHT - RAW_X_LEFT), 0, -(WIDTH - 1) / (RAW_X_RIGHT - RAW_X_LEFT) * RAW_X_LEFT,
@@ -123,12 +124,13 @@ Display::Display() : cal(DEFAULT_CAL) {
   auto p = panel.config();
   p.pin_cs = PIN_CS; p.pin_rst = -1;
   p.invert = INVERT_COLOURS;
+  p.rgb_order = BGR_ORDER;
   panel.config(p);
   auto t = touch.config();
-  t.spi_host = VSPI_HOST;
+  t.spi_host = TOUCH_SHARES_BUS ? HSPI_HOST : VSPI_HOST;
   t.freq = 1000000;
   t.pin_sclk = PIN_T_SCK; t.pin_mosi = PIN_T_MOSI; t.pin_miso = PIN_T_MISO; t.pin_cs = PIN_T_CS; t.pin_int = PIN_T_IRQ;
-  t.bus_shared = false;
+  t.bus_shared = TOUCH_SHARES_BUS;
   touch.config(t);
   panel.setTouch(&touch);
   setPanel(&panel);

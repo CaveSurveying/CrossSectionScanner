@@ -1,6 +1,6 @@
-# Lidar to E32R24P wiring
+# Lidar wiring
 
-RPLIDAR C1 (C1M1-R2) to the LCDwiki E32R24P 2.4" board. Written 2026-11-19 from the Slamtec C1 datasheet v1.1 and the E32R24P user manual (both in this folder).
+RPLIDAR C1 (C1M1-R2) to the LCDwiki E32R24P 2.4" board, then the E32R35T 3.5" board in use since 2026-12-01 (its section is at the end). Written 2026-11-19 from the Slamtec C1 datasheet v1.1 and the E32R24P user manual (both in this folder).
 
 Two board plugs, P2 for power and the SPI connector for data. This uses two of the SD card's SPI pins, so **leave the SD slot empty**. Scans are stored in the board's own flash.
 
@@ -49,4 +49,17 @@ Leave P2 pins 3 and 4 and SPI pins 1 and 3 empty.
 - The SPI connector has no GND pin. The lidar's ground goes to P2 pin 2.
 - P2's TX0 and RX0 are the USB serial lines, left free for flashing and debugging.
 - The firmware for this wiring is built with the `e32r24p` environment (`firmware/platformio.ini`).
+
+## E32R35T (3.5")
+
+Same plugs and the same physical positions as on the E32R24P, but this board has different signals on the SPI connector, because IO27 is its backlight.
+
+| Lidar wire | Board signal |
+|---|---|
+| Red (5 V) | P2 pin 1, 5 V |
+| Black (GND) | P2 pin 2, GND |
+| Yellow (lidar TX) | IO19, board receives |
+| Green (lidar RX) | IO21, board sends (the SD card's select, so the SD slot stays empty) |
+
+Built with the `e32r35t` environment. Checked working 2026-12-01.
 - Earlier option, not used. Three plugs with lidar TX on the expansion connector (IO35) kept the SD card free.

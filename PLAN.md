@@ -34,7 +34,7 @@ Bought 2026-11-22, as the 2.4" E32R24P is small. Same LCDwiki family and ESP32-3
 - SPI plug IO21, IO18, IO19, IO23 (shared with the SD slot, left empty), for the lidar's serial as on the E32R24P
 - I2C plug, SCL IO25, SDA IO32, for the GY-85
 - IO35 and IO39 input only, free, e.g. for a physical button
-- Firmware port: a new board in cyd_display, touch calibration, and a screen layout that scales with the screen size (the layout now assumes 240 px wide)
+- Firmware ported 2026-12-01 (env e32r35t). Lidar on the SPI plug in the same positions as on the E32R24P, board receives on IO19 (yellow) and sends on IO21 (green), as IO27 is the backlight here. Layout sizes come from the screen width and from millimetres through the panel DPI, no fixed pixel figures. Calibrated, lidar found and scanning on the board the same day.
 
 ### Lidar
 

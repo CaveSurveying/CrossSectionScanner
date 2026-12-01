@@ -5,7 +5,9 @@
 class Lidar {
  public:
   // Lidar TX goes to the board's RX pin, see docs/WIRING.md
-#ifdef BOARD_E32R24P
+#if defined(BOARD_E32R35T)
+  static constexpr int PIN_RX = 19, PIN_TX = 21;  // SPI connector, same plug positions as the E32R24P, SD slot left empty
+#elif defined(BOARD_E32R24P)
   static constexpr int PIN_RX = 19, PIN_TX = 27;  // SPI connector pins 2 and 4, SD slot left empty
 #else
   static constexpr int PIN_RX = 27, PIN_TX = 22;  // old CYD, wiring not yet confirmed
