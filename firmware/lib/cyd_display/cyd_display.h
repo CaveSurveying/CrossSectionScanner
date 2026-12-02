@@ -12,7 +12,10 @@ constexpr int WIDTH = 320, HEIGHT = 480;
 constexpr float DIAGONAL_INCHES = 3.5;
 constexpr int PIN_MISO = 12, PIN_BL = 27;
 constexpr bool INVERT_COLOURS = false;  // TN panel, to be checked by eye
-constexpr bool BGR_ORDER = true;        // to be checked by eye
+constexpr bool BGR_ORDER = false;       // RGB, checked by eye 2026-12-02 (BGR swapped red and blue)
+// Portrait with the USB at the top. The TN panel's colours wash out seen from the other side
+// (2026-12-02), blue pale and orange yellow, and LCDwiki's gamma or a colour curve made no difference.
+constexpr int ROTATION = 2;
 constexpr int PIN_T_SCK = 14, PIN_T_MOSI = 13, PIN_T_MISO = 12;  // shares the display's bus
 constexpr bool TOUCH_SHARES_BUS = true;
 #else
@@ -20,6 +23,7 @@ using Panel = lgfx::Panel_ST7789;
 constexpr int WIDTH = 240, HEIGHT = 320;
 constexpr int PIN_BL = 21;
 constexpr bool BGR_ORDER = false;
+constexpr int ROTATION = 0;  // portrait, USB at the bottom
 constexpr int PIN_T_SCK = 25, PIN_T_MOSI = 32, PIN_T_MISO = 39;  // touch has its own bus
 constexpr bool TOUCH_SHARES_BUS = false;
 #ifdef BOARD_E32R24P
@@ -34,7 +38,6 @@ constexpr bool INVERT_COLOURS = false;
 #endif
 constexpr int PIN_SCK = 14, PIN_MOSI = 13, PIN_CS = 15, PIN_DC = 2;
 constexpr int PIN_T_CS = 33, PIN_T_IRQ = 36;
-constexpr int ROTATION_USB_DOWN = 0;  // portrait, USB at the bottom
 // Square root at compile time (Newton's method)
 constexpr float sqrtNewton(float v, float guess, int steps = 20) {
   return steps == 0 ? guess : sqrtNewton(v, (guess + v / guess) / 2, steps - 1);

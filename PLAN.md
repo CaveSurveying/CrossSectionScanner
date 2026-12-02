@@ -35,6 +35,7 @@ Bought 2026-11-22, as the 2.4" E32R24P is small. Same LCDwiki family and ESP32-3
 - I2C plug, SCL IO25, SDA IO32, for the GY-85
 - IO35 and IO39 input only, free, e.g. for a physical button
 - Firmware ported 2026-12-01 (env e32r35t). Lidar on the SPI plug in the same positions as on the E32R24P, board receives on IO19 (yellow) and sends on IO21 (green), as IO27 is the backlight here. Layout sizes come from the screen width and from millimetres through the panel DPI, no fixed pixel figures. Calibrated, lidar found and scanning on the board the same day.
+- Colours (2026-12-02). Red and blue were swapped, the panel is RGB, not BGR. Blue still looked pale and orange yellow beside SexyTopo. LCDwiki's own gamma, power and VCOM settings and a software colour curve (gamma 1.6) made no visible difference, but tilting the board did. It is the TN panel's viewing angle, better from the other side, so the picture is turned 180° (USB at the top, user's choice while the case is still being designed). Touch calibration is stored for each rotation, so turning it calibrates afresh.
 
 ### Lidar
 

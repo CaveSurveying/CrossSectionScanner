@@ -11,7 +11,9 @@ constexpr TouchCalibration DEFAULT_CAL = {
     (WIDTH - 1) / (RAW_X_RIGHT - RAW_X_LEFT), 0, -(WIDTH - 1) / (RAW_X_RIGHT - RAW_X_LEFT) * RAW_X_LEFT,
     0, (HEIGHT - 1) / (RAW_Y_BOTTOM - RAW_Y_TOP), -(HEIGHT - 1) / (RAW_Y_BOTTOM - RAW_Y_TOP) * RAW_Y_TOP};
 
-constexpr const char *PREFS = "touch", *PREFS_KEY = "cal";
+// The calibration is for the screen as turned, so each turn has its own and a new one calibrates
+constexpr const char *PREFS = "touch", *PREFS_KEYS[] = {"cal", "cal1", "cal2", "cal3"};
+constexpr const char *PREFS_KEY = PREFS_KEYS[ROTATION];
 constexpr int INSET = 20;           // px from the screen edge to the corner crosses
 constexpr float CHECK_LIMIT = 8;    // px the centre cross may be out by
 constexpr int SETTLE_SAMPLES = 5;   // dropped at the start of a press, where readings are noisy
@@ -140,7 +142,7 @@ void Display::start(bool allowCalibration) {
   pinMode(PIN_BL, OUTPUT);
   digitalWrite(PIN_BL, HIGH);
   init();
-  setRotation(ROTATION_USB_DOWN);
+  setRotation(ROTATION);
 
   Preferences prefs;
   prefs.begin(PREFS, true);
