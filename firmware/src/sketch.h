@@ -76,7 +76,14 @@ class Sketch {
   // the ends snap to the ends of lines of the same type within snapDistance, and it is simplified.
   // A tap leaves a dot, but a line of any type but SKETCH smaller than minimumSize is dropped.
   void finishPath(float snapDistance, float minimumSize = 0);
-  // Undo the last step (a line or a join), false if there is nothing to undo
+  // The eraser, as SexyTopo's EraseTool with "delete line fragments" on. Each point the pen passes
+  // cuts the nearest line within radius (metres), leaving the parts outside it, and a typed part
+  // smaller than minimumSize is dropped. One drag, from startErasing to finishErasing, is one undo step.
+  void startErasing();
+  // The pen moved from one point to the next (the same point for a tap), true if anything was cut
+  bool eraseAlong(Coord from, Coord to, float radius, float minimumSize);
+  void finishErasing();
+  // Undo the last step (a line, a join or an erasing drag), false if there is nothing to undo
   bool undo();
   // Put back the last step undone, false if there is none. A new line empties redo.
   bool redo();
@@ -109,6 +116,7 @@ class Sketch {
   int findLineToSnapTo(const Coord &point, float delta, bool atStart, const Coord *excluded) const;
   void orientActivePath(float closeDistance);
   void apply(Step step, const Path &added);
+  bool eraseAt(const Coord &point, float radius, float minimumSize);
 
   std::vector<Path> finished;
   Extras kept;
@@ -116,4 +124,7 @@ class Sketch {
   std::vector<std::pair<Step, std::vector<Path>>> undone;  // each with the lines it had added
   Path current;
   bool active = false;
+  // The erasing drag so far. Lines it cut, with where they were before it, and its parts at the end
+  bool erasing = false;
+  Step erased;
 };

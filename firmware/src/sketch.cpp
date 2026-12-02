@@ -37,6 +37,56 @@ float distanceFromLine(const Coord &p, const Coord &a, const Coord &b) {
   return distance(p, nearest);
 }
 
+// LineDetail.getClosestDistance
+float distanceFromPath(const Coord &p, const std::vector<Coord> &points) {
+  float nearest = INFINITY;
+  for (size_t i = 0; i + 1 < points.size(); i++) nearest = std::min(nearest, distanceFromLine(p, points[i], points[i + 1]));
+  return nearest;
+}
+
+// LineDetail.getStretchInsideDisc, the fractions along a to b inside the disc, false if none
+bool stretchInsideDisc(const Coord &a, const Coord &b, const Coord &centre, float radius, float &enter, float &exit) {
+  const double dx = b.x - a.x, dy = b.y - a.y, fx = a.x - centre.x, fy = a.y - centre.y;
+  const double qa = dx * dx + dy * dy, qb = 2 * (fx * dx + fy * dy), qc = fx * fx + fy * fy - (double)radius * radius;
+  if (qa == 0) {  // zero-length segment: it's inside or it isn't
+    enter = 0, exit = 1;
+    return qc < 0;
+  }
+  const double discriminant = qb * qb - 4 * qa * qc;
+  if (discriminant <= 0) return false;
+  const double root = sqrt(discriminant), in = (-qb - root) / (2 * qa), out = (-qb + root) / (2 * qa);
+  if (out <= 0 || in >= 1) return false;
+  enter = std::max(0.0, in), exit = std::min(1.0, out);
+  return true;
+}
+
+Coord pointAlong(const Coord &a, const Coord &b, float t) { return {a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t}; }
+
+// LineDetail.getPathFragmentsOutsideRadius, the parts of the line outside the disc
+std::vector<Path> fragmentsOutside(const Path &path, const Coord &centre, float radius) {
+  std::vector<Path> fragments;
+  Path part = path;
+  part.points.clear();
+  if (distance(centre, path.start()) >= radius) part.points.push_back(path.start());
+  for (size_t i = 1; i < path.points.size(); i++) {
+    const Coord &a = path.points[i - 1], &b = path.points[i];
+    float enter, exit;
+    if (!stretchInsideDisc(a, b, centre, radius, enter, exit)) {
+      part.points.push_back(b);
+      continue;
+    }
+    if (enter > 0) part.points.push_back(pointAlong(a, b, enter));
+    if (part.points.size() > 1) fragments.push_back(part);
+    part.points.clear();
+    if (exit < 1) {
+      part.points.push_back(pointAlong(a, b, exit));
+      part.points.push_back(b);
+    }
+  }
+  if (part.points.size() > 1) fragments.push_back(part);
+  return fragments;
+}
+
 // Space2DUtils.douglasPeukerIteration, appending the simplified points after path[first]
 void douglasPeucker(const std::vector<Coord> &path, int first, int last, float epsilon, std::vector<Coord> &out) {
   int indexMax = first;
@@ -330,6 +380,61 @@ void Sketch::apply(Step step, const Path &added) {
   for (auto it = step.removed.rbegin(); it != step.removed.rend(); ++it) finished.erase(finished.begin() + it->first);
   if (step.added) finished.push_back(added);
   history.push_back(step);
+  undone.clear();
+}
+
+void Sketch::startErasing() {
+  erasing = true;
+  erased = Step();
+}
+
+bool Sketch::eraseAlong(Coord from, Coord to, float radius, float minimumSize) {
+  if (!erasing) return false;
+  // EraseTool.eraseAlong, stepped along the gap, as on a quick drag the touch events can be far
+  // enough apart to jump over a line
+  const int steps = std::max(1, (int)ceilf(distance(from, to) / (radius / 2)));
+  bool cut = false;
+  for (int i = 1; i <= steps; i++) cut |= eraseAt(pointAlong(from, to, (float)i / steps), radius, minimumSize);
+  return cut;
+}
+
+bool Sketch::eraseAt(const Coord &point, float radius, float minimumSize) {
+  int nearest = -1;
+  float nearestDistance = radius;
+  for (int i = 0; i < (int)finished.size(); i++) {
+    const float d = distanceFromPath(point, finished[i].points);
+    if (d < nearestDistance) nearest = i, nearestDistance = d;
+  }
+  if (nearest < 0) return false;
+  const Path line = finished[nearest];
+  const bool isPart = nearest >= (int)finished.size() - erased.added;
+  finished.erase(finished.begin() + nearest);
+  if (isPart) {
+    erased.added--;  // a part this drag left, cut again
+  } else {
+    // where it was before the drag, counting the lines this drag has taken out ahead of it
+    int before = nearest;
+    for (const std::pair<int, Path> &r : erased.removed)  // in order of position
+      if (r.first <= before) before++;
+    auto at = std::find_if(erased.removed.begin(), erased.removed.end(),
+                           [before](const std::pair<int, Path> &r) { return r.first > before; });
+    erased.removed.insert(at, {before, line});
+  }
+  // as when drawing, a typed part too small to see properly is a speck, so it is dropped
+  const float smallest = info(line).isSemantic() ? minimumSize : 0;
+  for (const Path &part : fragmentsOutside(line, point, radius)) {
+    if (maxDimension(part) < smallest) continue;
+    finished.push_back(part);
+    erased.added++;
+  }
+  return true;
+}
+
+void Sketch::finishErasing() {
+  if (!erasing) return;
+  erasing = false;
+  if (erased.removed.empty()) return;  // nothing cut, so nothing to undo
+  history.push_back(erased);
   undone.clear();
 }
 

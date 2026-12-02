@@ -3,7 +3,8 @@
 // vertical or horizontal and facing on or back, then Accept), so it is sent to SexyTopo over
 // Bluetooth (link.h),
 // and Draw opens the drawing screen for the scan shown, where Type picks the colour and kind of line
-// (as SexyTopo's), Undo, Redo, Move (then drag the view), + and - (held to fit) sit under the view,
+// (as SexyTopo's), Undo, Redo, Move (then drag the view), Erase (then drag over lines, as SexyTopo's
+// eraser), + and - (held to fit) sit under the view,
 // Save keeps the drawing and Cancel puts it back as it was. Drawings edited in
 // SexyTopo come back and are shown in their colours, with its text, symbols and areas, though only
 // lines can be edited here.
@@ -72,9 +73,10 @@ constexpr int STN_COLS = 2, STN_ROWS = 4, STN_CELL_W = VIEW / STN_COLS, STN_CELL
 // Station picker buttons in place of the scan screen's
 constexpr Slot PICK_CANCEL_BTN = slot(0, 1, 2), ACCEPT_BTN = slot(1, 1, 2);
 // Drawing screen, a row of tools in place of the notes under the view, then Type, Cancel and Save
-constexpr int TOOL_COUNT = 5;
+constexpr int TOOL_COUNT = 6;
 constexpr int TOOL_Y = VIEW, TOOL_H = ScanView::NOTES_H, TOOL_W = VIEW / TOOL_COUNT;
-constexpr int UNDO_X = 0, REDO_X = TOOL_W, MOVE_X = 2 * TOOL_W, ZOOM_IN_X = 3 * TOOL_W, ZOOM_OUT_X = 4 * TOOL_W;
+constexpr int UNDO_X = 0, REDO_X = TOOL_W, MOVE_X = 2 * TOOL_W, ERASE_X = 3 * TOOL_W, ZOOM_IN_X = 4 * TOOL_W,
+              ZOOM_OUT_X = 5 * TOOL_W;
 constexpr unsigned long LONG_PRESS_MS = 600;  // holding - fits the scan and drawing
 constexpr unsigned long MOVE_REDRAW_MS = 150;  // while dragging the view
 constexpr Slot TYPE_BTN = slot(0, 1, 3), CANCEL_BTN = slot(1, 1, 3), SAVE_BTN = slot(2, 1, 3);
@@ -86,6 +88,7 @@ constexpr int SCAN_TURNS = 1;
 constexpr float PX_PER_DP = cyd::DPI / 160;  // Android's dp is 1/160 inch
 constexpr int SNAP_PX = (int)(10 * PX_PER_DP + 0.5f);  // SexyTopo's SNAP_TO_LINE_SENSITIVITY_DP
 constexpr int MIN_LINE_PX = (int)(10 * PX_PER_DP + 0.5f);  // SexyTopo's MINIMUM_DETAIL_SIZE_DP, smaller typed lines are dropped
+constexpr int ERASE_PX = (int)(10 * PX_PER_DP + 0.5f);     // SexyTopo's ERASE_RADIUS_DP
 
 cyd::Display lcd;
 ScanView scanView;
@@ -99,7 +102,8 @@ bool storeOk = false;
 bool scanning = false;
 bool drawing = false;  // drawing screen open
 bool picking = false;  // line type picker open on the drawing screen
-bool moving = false;  // Move on, the pen moves the view instead of drawing
+enum class Pen { DRAW, MOVE, ERASE };
+Pen pen = Pen::DRAW;  // what the pen does on the view, Move or Erase on instead of drawing
 bool zoomOutHeld = false;  // - pressed, zooms out when let go or fits when held
 unsigned long zoomOutPressedAt = 0;
 LineType lineType = LineType::SKETCH;  // for the next line drawn
@@ -149,7 +153,8 @@ void drawToolRow() {
   lcd.setTextDatum(middle_center);
   drawTool(UNDO_X, !picking && sketch.changed(), TFT_NAVY, "Undo");
   drawTool(REDO_X, !picking && sketch.canRedo(), TFT_NAVY, "Redo");
-  drawTool(MOVE_X, !picking, moving ? TFT_ORANGE : TFT_NAVY, "Move");
+  drawTool(MOVE_X, !picking, pen == Pen::MOVE ? TFT_ORANGE : TFT_NAVY, "Move");
+  drawTool(ERASE_X, !picking, pen == Pen::ERASE ? TFT_ORANGE : TFT_NAVY, "Erase");
   drawTool(ZOOM_IN_X, !picking && scanView.zoomStep() < ViewFit::MAX_STEP, TFT_NAVY, "+");
   drawTool(ZOOM_OUT_X, !picking, TFT_NAVY, "-");  // held, it fits at any zoom
   lcd.setTextDatum(top_left);
@@ -321,13 +326,17 @@ String lineDescription() {
 }
 
 // What the pen does on the view
-String toolMessage() { return moving ? "Drag to move, Move again to draw" : lineDescription(); }
+String toolMessage() {
+  if (pen == Pen::MOVE) return "Drag to move, Move again to draw";
+  if (pen == Pen::ERASE) return "Drag over lines to erase, Erase again to draw";
+  return lineDescription();
+}
 
-// Opening turns Move off, so closing goes back to drawing
+// Opening turns Move and Erase off, so closing goes back to drawing
 void showPicker(bool open) {
   picking = open;
   if (open) {
-    moving = false;
+    pen = Pen::DRAW;
     drawPicker();
     showMessage("Pick the colour and type of line");
   } else {
@@ -464,7 +473,7 @@ void acceptStation() {
 
 void openDrawing() {
   drawing = true;
-  moving = false;
+  pen = Pen::DRAW;
   fitView();
   drawView();
   showMessage(String("Drawing ") + (shown >= 0 ? store.name(shown) : String("the scan")) + ", " + lineDescription());
@@ -655,8 +664,10 @@ void pressDrawingButtons(int x, int y) {
     drawView();
     drawButtons();
   }
-  if (insideTool(x, y, MOVE_X)) {
-    moving = !moving;
+  // Move and Erase each turn the other off, and pressed again go back to drawing
+  const Pen pressed = insideTool(x, y, MOVE_X) ? Pen::MOVE : insideTool(x, y, ERASE_X) ? Pen::ERASE : Pen::DRAW;
+  if (pressed != Pen::DRAW) {
+    pen = pen == pressed ? Pen::DRAW : pressed;
     drawToolRow();
     showMessage(toolMessage());
   }
@@ -701,6 +712,32 @@ void penMoving(bool touched, int x, int y) {
   }
 }
 
+// Pen on the view with Erase on, lines it passes over are cut, drawn a few times a second and when
+// the pen lifts. One drag is one undo step.
+void penErasing(bool touched, int x, int y) {
+  static int lastX, lastY;
+  static bool dragging = false, behind = false;  // behind, cut since last drawn
+  static unsigned long drawnAt = 0;
+  const bool onView = touched && scanView.inView(x, y);
+  const float radius = ERASE_PX * scanView.metresPerPixel(), smallest = MIN_LINE_PX * scanView.metresPerPixel();
+  if (onView && !dragging) {
+    sketch.startErasing();
+    behind |= sketch.eraseAlong(scanView.toSketch(x, y), scanView.toSketch(x, y), radius, smallest);
+  } else if (onView && (x != lastX || y != lastY)) {
+    behind |= sketch.eraseAlong(scanView.toSketch(lastX, lastY), scanView.toSketch(x, y), radius, smallest);
+  }
+  const bool lifted = dragging && !onView;
+  if (lifted) sketch.finishErasing();
+  dragging = onView;
+  lastX = x, lastY = y;
+  if (behind && (lifted || millis() - drawnAt >= MOVE_REDRAW_MS)) {
+    drawView();
+    drawnAt = millis();
+    behind = false;
+  }
+  if (lifted) drawButtons();  // Undo may now be possible
+}
+
 // Pen on the drawing screen, a line follows the pen while it stays in the view
 void penOnDrawing(bool touched, int x, int y) {
   static int lastX, lastY;
@@ -734,7 +771,8 @@ void readTouch() {
     else if (pressed && inside(x, y, ACCEPT_BTN)) acceptStation();
   } else if (drawing) {
     if (zoomOutHeld) holdZoomOut(touched);
-    else if (moving) penMoving(touched, x, y);
+    else if (pen == Pen::MOVE) penMoving(touched, x, y);
+    else if (pen == Pen::ERASE) penErasing(touched, x, y);
     else penOnDrawing(touched, x, y);
     if (pressed && !scanView.inView(x, y)) pressDrawingButtons(x, y);
   } else if (pressed) {

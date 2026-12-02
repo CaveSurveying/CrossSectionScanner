@@ -222,6 +222,57 @@ int main() {
     s.revert();
     check(!s.canRedo() && s.paths().empty(), "revert empties redo");
   }
+  {  // the eraser, as SexyTopo's with delete line fragments on
+    Sketch s;
+    stroke(s, {0, 0}, {1, 0});
+    stroke(s, {0, 1}, {1, 1});
+    const std::vector<Sketch::Path> before = s.paths();
+    s.startErasing();
+    const bool cut = s.eraseAlong({0.5, 0.05}, {0.5, 0.05}, 0.1, 0);
+    s.finishErasing();
+    const std::vector<Sketch::Path> &p = s.paths();
+    bool parts = p.size() == 3 && p[0].start() == (Coord{0, 1}) && p[1].start() == (Coord{0, 0}) &&
+                 p[1].end().x < 0.5f && p[2].start().x > 0.5f && p[2].end() == (Coord{1, 0});
+    check(cut && parts, "a tap on a line cuts it, leaving the parts outside the eraser");
+    s.undo();
+    bool same = s.paths().size() == before.size();
+    for (size_t i = 0; same && i < before.size(); i++) same = s.paths()[i].points == before[i].points;
+    check(same, "undo puts the cut line back where it was");
+    s.redo();
+    check(s.paths().size() == 3, "redo cuts it again");
+  }
+  {
+    Sketch s;
+    stroke(s, {0, 0}, {1, 0});
+    stroke(s, {0, 1}, {1, 1});
+    stroke(s, {0, 2}, {1, 2});
+    const std::vector<Sketch::Path> before = s.paths();
+    s.startErasing();  // one drag down across all three, then along the middle one
+    s.eraseAlong({0.3, -0.5}, {0.3, 2.5}, 0.05, 0);
+    s.eraseAlong({0.3, 2.5}, {0.3, 2.5}, 0.05, 0);
+    s.eraseAlong({0.6, 1}, {0.8, 1}, 0.05, 0);
+    s.finishErasing();
+    check(s.paths().size() == 7, "a drag cuts every line it crosses, and parts it left again");
+    s.undo();
+    bool same = s.paths().size() == before.size();
+    for (size_t i = 0; same && i < before.size(); i++) same = s.paths()[i].points == before[i].points;
+    check(same && s.canRedo(), "one undo puts back a whole drag, in order");
+  }
+  {
+    Sketch s;
+    strokeThrough(s, {{0, 0}, {1, 0}}, LineType::WALL, 0.05, 0.1);
+    s.startErasing();
+    s.eraseAlong({0.08, 0}, {0.08, 0}, 0.05, 0.1);
+    s.finishErasing();
+    check(s.paths().size() == 1 && s.paths()[0].start().x > 0.1f, "a typed stub too small to see is dropped");
+    Sketch t;
+    stroke(t, {0, 0}, {1, 0});
+    t.startErasing();
+    t.eraseAlong({0.5, 0.5}, {0.5, 0.5}, 0.1, 0);
+    t.finishErasing();
+    check(t.paths().size() == 1, "missing every line changes nothing");
+    check(t.undo() && t.paths().empty(), "and leaves no empty undo step, so undo takes the line");
+  }
   std::printf("%d failed\n", failures);
   return failures ? EXIT_FAILURE : EXIT_SUCCESS;
 }
