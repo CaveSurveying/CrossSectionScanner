@@ -4,3 +4,4 @@ scans/
 hardware/case/stl/
 *.FCBak
 *.FCStd1
+tmp/
