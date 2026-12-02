@@ -15,7 +15,7 @@ BLE, with XScan as the peripheral and SexyTopo as the central.
 | RX | 6E400002-B5A3-F393-E0A9-E50E24DCCA9E | write, write without response | SexyTopo to XScan |
 | TX | 6E400003-B5A3-F393-E0A9-E50E24DCCA9E | notify | XScan to SexyTopo |
 
-- SexyTopo asks for an MTU of 517 on connecting. Each write or notification carries at most MTU - 3 bytes, and a frame is split over as many as it needs. Writes and notifications are sent in order, one frame finished before the next starts.
+- SexyTopo asks for an MTU of 517 on connecting. Each write or notification carries at most MTU - 3 bytes and never more than 512, the most an attribute value may hold (Android 16 drops a longer notification without telling the app), and a frame is split over as many as it needs. Writes and notifications are sent in order, one frame finished before the next starts.
 
 ## Frames
 

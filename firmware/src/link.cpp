@@ -12,7 +12,13 @@ const char *PATH = "/link.json";
 constexpr int PROTOCOL = 2;
 constexpr unsigned long PART_FRAME_MS = 10000;  // a part frame is dropped when nothing more comes
 constexpr unsigned long REPLY_MS = 30000;       // a section with no reply by then is sent again
+constexpr size_t SPARE_HEAP = 16384;            // left free for the screen, NimBLE and the rest
 }  // namespace
+
+void Link::logMemory(const char *when) {
+  Serial.printf("MEMORY %s free %u largest %u lowest %u\n", when, (unsigned)ESP.getFreeHeap(),
+                (unsigned)ESP.getMaxAllocHeap(), (unsigned)ESP.getMinFreeHeap());
+}
 
 void Link::begin(ScanStore &scans, bool (*drawingOpen)(const String &scan)) {
   store = &scans;
@@ -189,7 +195,10 @@ bool Link::takeUpdated(String &scan) {
   return true;
 }
 
-void Link::sendMessage(const std::string &json) { link_ble::send(link_frame::frame(json)); }
+void Link::sendMessage(const std::string &json) {
+  const std::vector<link_frame::Part> parts = {{json.data(), json.size()}};
+  link_ble::send(link_frame::header(parts), parts);
+}
 
 // The next accepted scan as a section, if connected, surveyed and nothing waiting for a reply
 void Link::sendNext() {
@@ -197,23 +206,48 @@ void Link::sendNext() {
   const std::string scan = state.nextToSend();
   if (scan.empty()) return;
   const ScanLink *link = state.find(scan);
-  StreamString text, sketch;
-  store->send(scan.c_str(), text);
-  const std::string line = exchange::line(text.c_str(), link->station, link->horizontal, link->back);
+  // The text and the line made from it are held together, then the line and the drawing, then
+  // the frame made from them in the queue. Left waiting if that won't fit, rather than failing.
+  const size_t textBytes = store->size(scan.c_str()), sketchBytes = store->sketchSize(scan.c_str());
+  const size_t frameBytes = 2 * textBytes + sketchBytes;  // the line can be longer than the text
+  logMemory(scan.c_str());
+  if (ESP.getMaxAllocHeap() < frameBytes + SPARE_HEAP || ESP.getFreeHeap() < 2 * frameBytes + SPARE_HEAP) {
+    Serial.printf("LINK %s waits, %u bytes needs more memory\n", scan.c_str(), (unsigned)frameBytes);
+    return;
+  }
+  std::string line;
+  {
+    StreamString text;
+    text.reserve(textBytes);
+    store->send(scan.c_str(), text);
+    line = exchange::line(text.c_str(), link->station, link->horizontal, link->back);
+  }
   if (line.empty()) {  // unreadable, so it can't be sent
     state.reply(scan, 0, 0, "error", "bad_points");
     save();
     return;
   }
-  std::string json = "{\"type\":\"section\",\"scan\":" + line;
-  if (store->sendSketch(scan.c_str(), sketch)) json += std::string(",\"sketch\":") + sketch.c_str();
-  json += ",\"based_on\":" + std::to_string(link->acknowledged) + "}";
-  sendMessage(json);
+  StreamString sketch;
+  sketch.reserve(sketchBytes);
+  const bool hasSketch = sketchBytes && store->sendSketch(scan.c_str(), sketch);
+  static const std::string start = "{\"type\":\"section\",\"scan\":", sketchKey = ",\"sketch\":";
+  const std::string end = ",\"based_on\":" + std::to_string(link->acknowledged) + "}";
+  std::vector<link_frame::Part> parts = {{start.data(), start.size()}, {line.data(), line.size()}};
+  if (hasSketch) {
+    parts.push_back({sketchKey.data(), sketchKey.size()});
+    parts.push_back({sketch.c_str(), sketch.length()});
+  }
+  parts.push_back({end.data(), end.size()});
+  const std::string header = link_frame::header(parts);
+  link_ble::send(header, parts);
   inFlight = scan;
   sentAt = millis();
   state.sent(scan);
   save();
-  Serial.printf("LINK sent %s at %s, %u bytes\n", scan.c_str(), link->station.c_str(), (unsigned)json.size());
+  size_t bytes = 0;
+  for (const link_frame::Part &p : parts) bytes += p.length;
+  Serial.printf("LINK sent %s at %s, %u bytes\n", scan.c_str(), link->station.c_str(), (unsigned)bytes);
+  logMemory("sent");
 }
 
 int Link::revisionOf(const String &scan) const {

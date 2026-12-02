@@ -109,6 +109,12 @@ bool ScanStore::load(int i, ScanView &view) {
 
 bool ScanStore::send(const String &name, Print &out) { return sendFile(pathOf(name), out); }
 
+size_t ScanStore::size(const String &name) const { return sizeOf(pathOf(name)); }
+
+size_t ScanStore::sketchSize(const String &name) const {
+  return LittleFS.exists(sketchPathOf(name)) ? sizeOf(sketchPathOf(name)) : 0;
+}
+
 int ScanStore::saveSketch(const String &name, const Sketch &sketch, int revision) {
   const int overwritten = makeRoom(sketch_file::maxSize(sketch), name);
   if (overwritten < 0) return -1;
@@ -126,7 +132,9 @@ bool ScanStore::loadSketch(const String &name, Sketch &sketch, int &revision) {
   return f && sketch_file::read(f, sketch, revision);
 }
 
-bool ScanStore::sendSketch(const String &name, Print &out) { return sendFile(sketchPathOf(name), out); }
+bool ScanStore::sendSketch(const String &name, Print &out) {
+  return LittleFS.exists(sketchPathOf(name)) && sendFile(sketchPathOf(name), out);
+}
 
 bool ScanStore::remove(const String &name) {
   if (!LittleFS.remove(pathOf(name))) return false;

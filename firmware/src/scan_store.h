@@ -38,6 +38,9 @@ class ScanStore {
   // Load saved scan i into the view, labelled with its name and place in the list
   bool load(int i, ScanView &view);
   bool send(const String &name, Print &out);  // the saved text as it is
+  // Bytes of a saved scan's text and of its drawing, 0 if there is none
+  size_t size(const String &name) const;
+  size_t sketchSize(const String &name) const;
   bool remove(const String &name);  // a scan and its drawing
   // FILE <name> <bytes> <drawing bytes, 0 for none> for each scan,
   // then LIST end <count> <used bytes> <total bytes>

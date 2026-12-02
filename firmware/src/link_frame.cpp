@@ -32,8 +32,8 @@ bool parseHeader(const std::string &header, size_t &length, uint32_t &crc) {
 }
 }  // namespace
 
-uint32_t crc32(const uint8_t *data, size_t length) {
-  uint32_t crc = 0xFFFFFFFF;
+uint32_t crc32(const uint8_t *data, size_t length, uint32_t crc) {
+  crc = ~crc;
   for (size_t i = 0; i < length; i++) {
     crc ^= data[i];
     for (int b = 0; b < 8; b++) crc = crc >> 1 ^ (0xEDB88320 & (0 - (crc & 1)));
@@ -41,12 +41,19 @@ uint32_t crc32(const uint8_t *data, size_t length) {
   return ~crc;
 }
 
-std::string frame(const std::string &json) {
-  char header[MAX_HEADER + 1];
-  snprintf(header, sizeof header, "XS1 %u %08x\n", (unsigned)json.size(),
-           (unsigned)crc32((const uint8_t *)json.data(), json.size()));
-  return header + json;
+std::string header(const std::vector<Part> &parts) {
+  size_t length = 0;
+  uint32_t crc = 0;
+  for (const Part &p : parts) {
+    length += p.length;
+    crc = crc32((const uint8_t *)p.data, p.length, crc);
+  }
+  char line[MAX_HEADER + 1];
+  snprintf(line, sizeof line, "XS1 %u %08x\n", (unsigned)length, (unsigned)crc);
+  return line;
 }
+
+std::string frame(const std::string &json) { return header({{json.data(), json.size()}}) + json; }
 
 std::vector<Result> Reader::feed(const uint8_t *data, size_t length) {
   buffer.append((const char *)data, length);

@@ -9,6 +9,7 @@ const char *SERVICE = "6E400001-B5A3-F393-E0A9-E50E24DCCA9E";
 const char *RX = "6E400002-B5A3-F393-E0A9-E50E24DCCA9E";  // SexyTopo to XScan
 const char *TX = "6E400003-B5A3-F393-E0A9-E50E24DCCA9E";  // XScan to SexyTopo
 constexpr uint16_t MTU = 517;
+constexpr size_t MAX_VALUE = 512;  // the most an attribute value may hold, Android 16 drops longer
 constexpr int CHUNKS_PER_PUMP = 8;
 
 NimBLEServer *server = nullptr;
@@ -75,7 +76,7 @@ int takeConnectionChange() {
     xSemaphoreTake(lock, portMAX_DELAY);
     received.clear();
     xSemaphoreGive(lock);
-    outgoing.clear();
+    std::string().swap(outgoing);  // memory back, not kept for the next frame
     sentUpTo = 0;
     return -1;
   }
@@ -98,9 +99,18 @@ void send(const std::string &bytes) {
   if (isConnected) outgoing += bytes;
 }
 
+void send(const std::string &header, const std::vector<link_frame::Part> &parts) {
+  if (!isConnected) return;
+  size_t length = header.size();
+  for (const link_frame::Part &p : parts) length += p.length;
+  outgoing.reserve(outgoing.size() + length);  // one block, not grown copy by copy
+  outgoing += header;
+  for (const link_frame::Part &p : parts) outgoing.append(p.data, p.length);
+}
+
 void pump() {
   if (!isConnected || sentUpTo >= outgoing.size() || !tx->getSubscribedCount()) return;
-  const size_t chunk = server->getPeerMTU(connection) - 3;
+  const size_t chunk = std::min<size_t>(server->getPeerMTU(connection) - 3, MAX_VALUE);
   for (int i = 0; i < CHUNKS_PER_PUMP && sentUpTo < outgoing.size(); i++) {
     const size_t n = std::min(chunk, outgoing.size() - sentUpTo);
     os_mbuf *om = ble_hs_mbuf_from_flat(outgoing.data() + sentUpTo, n);
@@ -109,7 +119,7 @@ void pump() {
     sentUpTo += n;
   }
   if (sentUpTo >= outgoing.size()) {
-    outgoing.clear();
+    std::string().swap(outgoing);
     sentUpTo = 0;
   }
 }

@@ -10,6 +10,7 @@
 
 class Link {
  public:
+  static void logMemory(const char *when);  // free heap, largest block and lowest since start-up
   static constexpr const char *FIRMWARE = "0.7.3";
 
   // beingDrawn says whether a scan's drawing screen is open, so SexyTopo's drawing waits

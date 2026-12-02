@@ -759,6 +759,7 @@ void setup() {
   showLidarState();
   drawButtons();
   Serial.println("READY");
+  Link::logMemory("start-up");
   sendLidarInfo();
 }
 

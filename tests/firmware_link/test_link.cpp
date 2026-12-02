@@ -81,6 +81,11 @@ void testFrameWritten() {
   std::string again;
   serializeJson(results[0].message, again);
   check(link_frame::frame(again) == accented, "accented frame written back the same");
+  const std::string body = accented.substr(accented.find('\n') + 1);
+  const size_t cut = body.size() / 3;
+  const std::vector<link_frame::Part> parts = {{body.data(), cut}, {body.data() + cut, 0},
+                                               {body.data() + cut, body.size() - cut}};
+  check(link_frame::header(parts) + body == accented, "frame in parts has the same header");
 }
 
 void testModel() {

@@ -12,7 +12,17 @@ namespace link_frame {
 constexpr size_t MAX_JSON = 262144;
 constexpr size_t MAX_HEADER = 32;
 
-uint32_t crc32(const uint8_t *data, size_t length);
+// Continues from the CRC of earlier bytes, so a message in parts needs no joining
+uint32_t crc32(const uint8_t *data, size_t length, uint32_t crc = 0);
+
+// Bytes not owned here, a part of a message
+struct Part {
+  const char *data;
+  size_t length;
+};
+
+// The header line of a frame for the message in these parts, which follow it
+std::string header(const std::vector<Part> &parts);
 // The bytes of one frame for a message's JSON
 std::string frame(const std::string &json);
 
