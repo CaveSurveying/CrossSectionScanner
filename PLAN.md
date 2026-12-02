@@ -12,34 +12,24 @@ The device should talk to SexyTopo and other cave surveying software. For now th
 
 ### Display and controller
 
-"Cheap Yellow Display" ESP32-2432S028 (CYD).
+LCDwiki E32R35T (lcdwiki.com/3.5inch_ESP32-32E_Display, schematic read 2026-12-02). Bought 2026-11-22. The project started on a 2.8" "Cheap Yellow Display" whose touch layer was faulty (raw y crushed towards one end, found with the touch map test on 2026-11-19), with a 2.4" LCDwiki E32R24P as a stand-in until the E32R35T came. Both were dropped from the project on 2026-12-02.
 
-- ESP32-WROOM-32, dual core 240 MHz, 520 KB RAM, 4 MB flash, no PSRAM
-- 2.8" 320x240 TFT. Ours has micro USB and USB-C. The Home Assistant setup (~/Projects/PlayDisplay-touch.yaml) found it works as an ILI9342 panel (native landscape, ESPHome preset ESP32-2432S028-9342, colours not inverted). The ID test (tests/display_id) read ID 81 81 B3 on 2026-11-19, with the ILI ID register empty, so the controller is an ST7789 revision. The ILI9342 settings probably worked because the two share most basic commands. The project firmware will use an ST7789 driver. Checked by eye with LovyanGFX Panel_ST7789, colours not inverted, RGB order correct, rotation 0 is portrait 240x320 the right way up with the USB at the bottom (rotations 1 and 3 give landscape if wanted).
-- Pins in use, from that setup. Display SPI CLK 14, MOSI 13, MISO 12, CS 15, DC 2, backlight 21. Touch on its own SPI bus CLK 25, MOSI 32, MISO 39, CS 33, IRQ 36. SD card SPI 5, 18, 19, 23.
-- XPT2046 resistive touch, good with a stylus, works through a thin bag and with wet or gloved fingers better than capacitive
-- micro SD slot, RGB LED, LDR, speaker connector
-- Bluetooth Classic and BLE, Wi-Fi
-- Few free GPIOs. Free on connectors are GPIO 35 (input only) and 22 on P3, 22 and 27 on CN1. GPIO 21 on P3 is the backlight. P1 is GPIO 1/3, shared with USB. GPIO 26 (speaker) and 4, 16, 17 (RGB LED) can be taken over if needed.
-- Lidar lead (Slamtec C1 datasheet v1.1), XH2.54 5-pin socket, red VCC 5 V (4.8 to 5.2 V, 230 mA running, 800 mA at start-up), yellow TX (lidar out, 3.3 V), green RX (lidar in), black GND.
-- Old CYD walk-about wiring (proposed, pin order on the board connectors still to read off the silkscreen). Red to P1 VIN, black to P1 GND, yellow to CN1 IO27, green to CN1 IO22. Needs two board plugs. The earlier idea was lidar TX to GPIO 35, lidar RX from GPIO 22 (UART2). That leaves 27 plus 26 or the LED pins for the IMU (I2C needs two, a BNO085 in UART-RVC mode needs one).
-
-### Next screen, LCDwiki E32R35T
-
-Bought 2026-11-22, as the 2.4" E32R24P is small. Same LCDwiki family and ESP32-32E module, from its product page (lcdwiki.com/3.5inch_ESP32-32E_Display, the schematic and user manual still to read for connector pin order before wiring).
-
+- ESP32-WROOM-32E, dual core 240 MHz, 520 KB RAM, 4 MB flash, no PSRAM. Bluetooth Classic and BLE, Wi-Fi.
 - 3.5" 480x320 TN panel (not IPS, so colours shift more off angle), ST7796 on 4-wire SPI (IO15 CS, IO2 DC, IO14 CLK, IO13 MOSI, IO12 MISO, IO27 backlight)
-- XPT2046 resistive touch on the same SPI bus (CS IO33, interrupt IO36). E32N35T is the same board with no touch.
-- 2-pin battery socket with a TP4054 charger from USB-C (about 290 mA), battery voltage on IO34
-- SPI plug IO21, IO18, IO19, IO23 (shared with the SD slot, left empty), for the lidar's serial as on the E32R24P
+- XPT2046 resistive touch on the same SPI bus (CS IO33, interrupt IO36). Resistive is kept on purpose, as it is good with a stylus and works with gloves, wet fingers and through a film. E32N35T is the same board with no touch.
+- One USB-C to a CH340C (USB serial, with automatic download). The schematic shows no test pads for the USB lines.
+- 2-pin battery socket with a TP4054 charger from the USB-C's 5 V (about 290 mA). Without USB the board runs from the battery through Q3. Battery voltage on IO34.
+- P2 serial plug, pin 1 the USB-C's 5 V through Q5 (a P-MOSFET held on), pin 2 GND, pins 3 and 4 TXD0 and RXD0 (wired to the CH340C)
+- P3 SPI plug, MOSI IO23, MISO IO19 (shared with the SD slot), CLK IO18, CS IO21, used for the lidar's serial (docs/WIRING.md)
 - I2C plug, SCL IO25, SDA IO32, for the GY-85
-- IO35 and IO39 input only, free, e.g. for a physical button
-- Firmware ported 2026-12-01 (env e32r35t). Lidar on the SPI plug in the same positions as on the E32R24P, board receives on IO19 (yellow) and sends on IO21 (green), as IO27 is the backlight here. Layout sizes come from the screen width and from millimetres through the panel DPI, no fixed pixel figures. Calibrated, lidar found and scanning on the board the same day.
+- IO35 and IO39 input only, free, e.g. for a physical button. RGB LED on IO22, IO16, IO17. Speaker amplifier, micro SD slot (left empty).
+- Firmware ported 2026-12-01 (env e32r35t). Lidar on the SPI plug, board receives on IO19 (yellow) and sends on IO21 (green). Layout sizes come from the screen width and from millimetres through the panel DPI, no fixed pixel figures. Calibrated, lidar found and scanning on the board the same day.
 - Colours (2026-12-02). Red and blue were swapped, the panel is RGB, not BGR. Blue still looked pale and orange yellow beside SexyTopo. LCDwiki's own gamma, power and VCOM settings and a software colour curve (gamma 1.6) made no visible difference, but tilting the board did. It is the TN panel's viewing angle, better from the other side, so the picture is turned 180° (USB at the top, user's choice while the case is still being designed). Touch calibration is stored for each rotation, so turning it calibrates afresh.
+- Lidar lead (Slamtec C1 datasheet v1.1), XH2.54 5-pin socket, red VCC 5 V (4.8 to 5.2 V, 230 mA running, 800 mA at start-up), yellow TX (lidar out, 3.3 V), green RX (lidar in), black GND.
 
 ### Lidar
 
-Slamtec RPLIDAR C1, label C1M1-R2 (photo in this folder). Kit includes a USB adapter board (CP2102N, shows as /dev/ttyUSB1 here, the CYD is the CH340 on /dev/ttyUSB0). Checked 2026-11-19 over USB, GET_INFO gives model 0x41, firmware 1.02, hardware 18, serial matching the label, GET_HEALTH good. The USB board also lets a desktop script grab scans for testing before the ESP32 code exists. Figures from the Slamtec datasheet (v1.0/v1.1).
+Slamtec RPLIDAR C1, label C1M1-R2 (photo in this folder). Kit includes a USB adapter board (CP2102N, shows as /dev/ttyUSB1 here, the board is the CH340 on /dev/ttyUSB0). Checked 2026-11-19 over USB, GET_INFO gives model 0x41, firmware 1.02, hardware 18, serial matching the label, GET_HEALTH good. The USB board also lets a desktop script grab scans for testing before the ESP32 code exists. Figures from the Slamtec datasheet (v1.0/v1.1).
 
 - DTOF, range 0.05 to 12 m, accuracy about ±30 mm
 - 5 kHz sample rate, 8 to 12 Hz scan (10 Hz typical), so about 500 points per revolution at 0.72°
@@ -83,8 +73,7 @@ GY-85, chosen 2026-11-22 (the user has one). Raw sensors on I2C, no fusion on bo
 
 ### Power and case (later)
 
-- LiPo with charger and 5 V boost (the CYD has no battery charging)
-- The E32R24P has a 2-pin battery connector with a TP4054 charger from USB-C (about 300 mA, R27 3.3 kΩ), automatic switch to battery when USB is removed, and battery voltage on IO34. On battery the board runs from the cell through its 3.3 V regulator, and P2's 5 V (USB only) is off, so the lidar needs a 5 V boost converter from the battery (at least 1 A for the 800 mA start-up). Route for the finished device is one cell, board charging over USB-C, boost to the lidar, battery level on screen. Check battery lead polarity against the board before plugging in.
+- The board charges the cell from USB-C through its TP4054 (about 290 mA, R27 3.3 kΩ), switches to the battery when USB is removed, and reads the battery voltage on IO34. On battery the board runs from the cell through its 3.3 V regulator, and P2's 5 V (USB only) is off, so the lidar needs a 5 V boost converter from the battery (at least 1 A for the 800 mA start-up). Route for the finished device is one cell, board charging over USB-C, boost to the lidar, battery level on screen. Check battery lead polarity against the board before plugging in.
 - waterproof, mudproof case with a clear window for the lidar, condensation is a known lidar problem in caves
 - a physical button as well as the screen button is worth considering for muddy hands
 - Decided 2026-11-24. Start with one 18650 (2800 mAh), the box sized for two in parallel later. Parallel only, never series (the board's battery socket and TP4054 are for one cell). Not protected cells, the user considers their protection circuits a fire risk. The 3.5" E32R35T is 55.5 × 101.5 mm, 5.8 mm deep at the screen (LCDwiki), more behind for the ESP32 module and plugs, so measure before buying a box.
@@ -332,12 +321,10 @@ Resending unreadable sections (user 2026-12-02, firmware 0.7.4). When SexyTopo r
 0. On the computer over the lidar's USB board, tools/scan_once.py takes one revolution, saves raw JSON to scans/ and plots it. First scan 2026-11-19 gave 436 points (0.83° spacing, about 11.5 Hz), 384 with a return. Checked against the room. 0° points directly away from the cable, angles run clockwise seen from the top of the lidar, and plotting x = d sin θ, y = d cos θ gives a true (not mirrored) picture viewed from above.
 1. Show a scan on the screen before wiring. firmware/ (PlatformIO, shared display settings in firmware/lib/cyd_display) takes a scan over USB from tools/send_to_screen.py and draws it like the computer plot. Opening the CH340 port resets the ESP32 even with DTR/RTS held off, and the board drops data unless the sender pauses for an OK every 100 lines.
    SCAN button on screen, with send_to_screen.py --listen taking the scan on the computer. Touch calibration on the board (cyd_display), five crosses, four corners fitted by least squares and the centre as a check (8 px), each press held and averaged, saved in flash. Runs if nothing is stored, if the screen is held at power-on, or from a Cal button held for 1 s.
-   Touch fault found 2026-11-19. Calibration failed its centre check (60 to 86 px out). The touch map test (tests/touch_map, tools/touch_map.py, results in tests/touch_map/results) showed raw x is linear and steady, but raw y is crushed towards the bottom, worst on the right (right column reads 906, 3365, 3419, 3606, 3884 from top to bottom against 300 to 3741 on the left). Same with the protective film removed, so the touch layer of this board is faulty. A replacement board is needed for drawing round scans. Stay with resistive touch (works with gloves, stylus, wet fingers).
-   Replacement in use, LCDwiki E32R24P (2.4" IPS ST7789, resistive XPT2046, ESP32-32E, one USB-C, CH340C, battery voltage on IO34). Same display and touch pins as the CYD, build with env e32r24p (-DBOARD_E32R24P). Touch map 2026-11-19, straight line fit at most 4 px out, mean 2 px. Five cross calibration passed (centre 4.1 px), colours right with invert on, SCAN button tested with 9 scans. Free pins IO27, IO35 (input only), IO1/3 (USB serial), 18/19/23 if SD and SPI connector unused, RGB LED on 22/16/17.
-   Lidar on the board, written 2026-11-19 (firmware/src/lidar.cpp), wiring in docs/WIRING.md (E32R24P, two plugs, lidar TX to IO19 and RX from IO27 on the SPI connector, 5 V and GND from P2, SD slot left empty so scans will go in internal flash with LittleFS). First tested wired 2026-11-20, working.
+   Touch fault found 2026-11-19 on the first board. The touch map test (tests/touch_map, tools/touch_map.py) showed its touch layer was faulty, so it was replaced (see Display and controller). Stay with resistive touch (works with gloves, stylus, wet fingers).
+   Lidar on the board, written 2026-11-19 (firmware/src/lidar.cpp), wiring in docs/WIRING.md (two plugs, 5 V and GND from P2, data on the SPI plug, SD slot left empty so scans go in internal flash with LittleFS). First tested wired 2026-11-20, working.
    Stand-alone from 2026-11-20. The computer scan fallback and drawing scans sent from the computer are removed (send_to_screen.py is now tools/board_link.py). SCAN is greyed out as "No lidar" until the lidar answers, and the board looks for it every 2 s so it can be plugged in later. For debugging, board_link.py shows what the board reports and saves each scan it takes (source board), --scan asks for a scan and --status for the lidar details. Opening the port reset the board up to 2026-11-19, but did not on 2026-11-20 (scans kept their start-up number and time).
    The screen shows the scan seen from the lidar bottom, which is how the device is held, so it is mirrored left to right from the computer plot (seen from the top). Saved scans stay raw, and the drawn outline (stage 3) will be in the screen's coordinates, which must be recorded with it.
-   Then wire the lidar to the CYD, read and decode a revolution on the ESP32, show points on the screen.
 2. Capture button, freeze and display a single scan, save raw data. Written 2026-11-20, not yet tested on the board.
    Each scan is saved straight away in the board's flash (LittleFS on the default spiffs partition, about 1.4 MB, about 130 one-turn scans, fewer once outlines are saved too), one text file per scan in the same format as sent over USB (firmware/src/scan_store.h). Files are named b<start-up>-<scan>, e.g. b0007-003, with the start-up count kept in flash, because the board has no clock. The time since start-up is recorded so scans from one walk keep their order and spacing. The lidar details are recorded with every scan. When the flash is full the oldest scans are overwritten. ‹ and › on the screen step through the saved scans.
    board_link.py --list shows them, --fetch copies them to scans/board-<name>.json (skipping ones already there, time null, received set) and --fetch --clear then deletes each from the board once its size matched and it reads back on the computer.
@@ -351,7 +338,6 @@ Resending unreadable sections (user 2026-12-02, firmware 0.7.4). When SexyTopo r
 
 ## Open questions
 
-- Is the CYD in PlayDisplay-touch.yaml this same board (assumed yes)?
 - Horizontal sections are plan slices at a station, as SexyTopo already has. Answered 2026-11-20.
 - Should a section be one revolution or several averaged? Five-turn tests 2026-11-19 gave 400 to 456 points a turn with about 12% no return, mostly at the same angles each turn. The motor slows over the first few seconds, but the user says there is no need to wait for it, and 400 points is already far more than needed. A thinned set for export and splays, raw kept. How to thin is to be decided from what we get in the cave.
 - Which IMU, and is heading needed or only tilt? GY-85, heading to a few degrees and tilt. Answered 2026-11-22.

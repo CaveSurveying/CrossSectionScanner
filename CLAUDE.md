@@ -6,21 +6,17 @@ Hand-held cave cross section scanner. A touchscreen ESP32 board takes one turn o
 
 - `firmware/` PlatformIO firmware, stand-alone (the computer is only a debug link)
   - `src/` scanner code, `main.cpp` holds the screen layout and the serial commands
-  - `lib/cyd_display/` display, touch and calibration for each supported board, chosen by a build flag
+  - `lib/cyd_display/` display, touch and calibration for the E32R35T
 - `tools/` computer scripts, `board_link.py` (debug link, list and fetch scans), `xscan_link.py` (SexyTopo link reference), `to_sexytopo.py`, calibration simulation and fit (`calib_sim.py`, `calib_stage2.py`)
-- `tests/` computer tests for firmware code (C++), tools (Python) and board test sketches (`display_id`, `touch_map`)
+- `tests/` computer tests for firmware code (C++), tools (Python) and a board test sketch (`touch_map`)
 - `docs/` wiring (`WIRING.md`), SexyTopo link protocol (`LINK.md`), datasheets
 - `hardware/` printed case in FreeCAD (`case/build_case.py` builds `scanner_case.FCStd` and the STLs), CERN-OHL-S-2.0
 - `samples/` real data sets kept to test against
 - `scans/` scans and files made for the user (gitignored)
 
-## Boards
+## Board
 
-| Build env | Board | Notes |
-|---|---|---|
-| `e32r35t` | LCDwiki E32R35T 3.5" ST7796 320x480 | in use since 2026-12-01, lidar RX IO19, TX IO21 |
-| `e32r24p` | LCDwiki E32R24P 2.4" IPS ST7789 240x320 | now runs the Home Assistant PlayDisplay |
-| `cyd` | CYD ESP32-2432S028R 2.8" | faulty touch, spare |
+LCDwiki E32R35T 3.5" ST7796 320x480, build env `e32r35t`. Lidar on RX IO19 and TX IO21, wiring in `docs/WIRING.md`.
 
 ## Build and flash
 
@@ -42,12 +38,14 @@ Serial runs at 460800. Use PlatformIO's esptool, the system `esptool` lacks its 
 Always finish with the GUI build, a headless-only build saves no GuiDocument.xml and the FCStd opens cluttered.
 
 ```
-CASE_BUILD_QUIT=1 QT_QPA_PLATFORM=offscreen freecad hardware/case/build_case.py
+QT_LOGGING_RULES="default.warning=false" CASE_BUILD_QUIT=1 QT_QPA_PLATFORM=offscreen freecad hardware/case/build_case.py
 ```
+
+The logging rule is needed. Without it FreeCAD 1.1 can deadlock offscreen, because its notification pop-up logs Qt's raise() warning back into itself.
 
 ## Project rules
 
 - Screen layout has no fixed pixel figures. Sizes come from the screen width and height, or from millimetres through the panel DPI (`cyd::mmToPx`).
-- Board specific values (pins, panel, size, colour settings) live only in `cyd_display.h` and `lidar.h`, under the board's build flag.
+- Board specific values (pins, panel, size, colour settings) live only in `cyd_display.h` and `lidar.h`.
 - Test scans never go in git, nor does local test data in commit messages. `samples/` holds only the data sets chosen for it.
 - `hardware/` is CERN-OHL-S-2.0, everything else GPL-3.0.

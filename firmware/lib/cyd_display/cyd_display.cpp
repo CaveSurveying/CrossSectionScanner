@@ -4,7 +4,7 @@
 
 namespace cyd {
 namespace {
-// Rough starting values (raw at the CYD's screen edges), only until the first calibration, which runs
+// Rough starting values (raw at the screen edges), only until the first calibration, which runs
 // at start-up when none is stored
 constexpr float RAW_X_LEFT = 3800, RAW_X_RIGHT = 260, RAW_Y_TOP = 250, RAW_Y_BOTTOM = 3750;
 constexpr TouchCalibration DEFAULT_CAL = {
@@ -129,10 +129,10 @@ Display::Display() : cal(DEFAULT_CAL) {
   p.rgb_order = BGR_ORDER;
   panel.config(p);
   auto t = touch.config();
-  t.spi_host = TOUCH_SHARES_BUS ? HSPI_HOST : VSPI_HOST;
+  t.spi_host = HSPI_HOST;  // touch shares the display's bus
   t.freq = 1000000;
-  t.pin_sclk = PIN_T_SCK; t.pin_mosi = PIN_T_MOSI; t.pin_miso = PIN_T_MISO; t.pin_cs = PIN_T_CS; t.pin_int = PIN_T_IRQ;
-  t.bus_shared = TOUCH_SHARES_BUS;
+  t.pin_sclk = PIN_SCK; t.pin_mosi = PIN_MOSI; t.pin_miso = PIN_MISO; t.pin_cs = PIN_T_CS; t.pin_int = PIN_T_IRQ;
+  t.bus_shared = true;
   touch.config(t);
   panel.setTouch(&touch);
   setPanel(&panel);
