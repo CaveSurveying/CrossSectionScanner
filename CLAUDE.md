@@ -49,3 +49,4 @@ The logging rule is needed. Without it FreeCAD 1.1 can deadlock offscreen, becau
 - Board specific values (pins, panel, size, colour settings) live only in `cyd_display.h` and `lidar.h`.
 - Test scans never go in git, nor does local test data in commit messages. `samples/` holds only the data sets chosen for it.
 - `hardware/` is CERN-OHL-S-2.0, everything else GPL-3.0.
+- Work on `main`. Make a branch only for a good reason, and merge and delete it when that is done.

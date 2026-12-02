@@ -26,4 +26,4 @@ Cross sections in the survey are vertical at 11, 19, 20, 21, 22 and 24 in the pl
 
 ## Known faults
 
-- Needs fixing. Scan b0013-003 appears twice in `InitialConnect.xscan.jsonl`, at station 27 and at station 18. A scan belongs to one station, so the old line should have gone when the scan moved. Station 27 is not in the survey, and only the section at 18 exists. Kept as found until it is fixed.
+- Scan b0013-003 appears twice in `InitialConnect.xscan.jsonl`, at station 27 and at station 18. A scan belongs to one station, so the old line should have gone when the scan moved. Station 27 is not in the survey, and only the section at 18 exists. Fixed in SexyTopo efe84cf9 (2026-12-02), the file is kept as found.
