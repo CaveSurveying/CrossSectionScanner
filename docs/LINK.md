@@ -38,7 +38,7 @@ A frame is at most 262144 bytes of JSON (a scan with its drawing is under 30 KB)
 The receiver keeps the bytes it has been sent and takes frames from the front.
 
 - A header line is the bytes up to the first newline. It must be XS1, a space, the length, a space and the CRC, and no more than 32 bytes. If it isn't, or the length is over the limit, the bytes up to the next "XS1 " are dropped and reading goes on from there.
-- Once length bytes of JSON have arrived, their CRC is checked. If it doesn't match, or they aren't a JSON object with a type, the frame is dropped. A dropped frame from XScan gets a reply with result error and reason bad_checksum (or unknown_format), with no scan, so XScan sends it again.
+- Once length bytes of JSON have arrived, their CRC is checked. If it doesn't match, or they aren't a JSON object with a type, the frame is dropped. A dropped frame from XScan gets a reply with result error and reason bad_checksum (or unknown_format), with no scan, so XScan sends it again. XScan waits 3 seconds before sending again, and after 3 such replies in a row it sends no more sections until the next connection.
 - Until all length bytes have arrived the frame waits. It is dropped if nothing more comes for 10 seconds or the connection ends.
 
 ## Messages

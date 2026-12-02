@@ -316,6 +316,8 @@ Notifications at most 512 bytes (2026-12-01). On the cave surveying phone, a Sam
 
 Sending a section with a drawing ran out of memory (2026-12-02). With a 12 to 17 KB drawing the board aborted in Link::sendNext and restarted, dropping the link on every connection, as the section was held in several full copies at once. Now the scan text is freed once made into the exchange line, the drawing is read into a buffer of its size, and the frame goes into the send queue in parts in one block, its CRC worked out over the parts (link_frame::header). The queue frees its memory once sent. A section waits (LINK <scan> waits) if the largest free block is short of the frame plus 16 KB, rather than failing. MEMORY lines on serial at start-up and around each send. First run, 144 KB free with a 98 KB largest block at start-up, about 100 KB free with a 20 KB section queued.
 
+Resending unreadable sections (user 2026-12-02, firmware 0.7.4). When SexyTopo replied that a frame was unreadable the board sent the section again at once, about every 0.8 s on 2026-12-01, filling the link while the fault lasted. It now waits 3 s before sending again, and after 3 unreadable replies in a row sends no more sections until the next connection (LINK unreadable and LINK stopped lines on serial). A readable reply or a new connection starts the count again.
+
 ## Software
 
 - PlatformIO with the Arduino framework on the ESP32

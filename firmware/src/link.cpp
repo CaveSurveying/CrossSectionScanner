@@ -13,6 +13,8 @@ constexpr int PROTOCOL = 2;
 constexpr unsigned long PART_FRAME_MS = 10000;  // a part frame is dropped when nothing more comes
 constexpr unsigned long REPLY_MS = 30000;       // a section with no reply by then is sent again
 constexpr size_t SPARE_HEAP = 16384;            // left free for the screen, NimBLE and the rest
+constexpr unsigned long RESEND_MS = 3000;       // wait before sending again a section SexyTopo couldn't read
+constexpr int UNREADABLE_LIMIT = 3;             // unreadable in a row before giving up until the next connection
 }  // namespace
 
 void Link::logMemory(const char *when) {
@@ -42,6 +44,8 @@ bool Link::loop() {
     held.clear();  // SexyTopo sends them again on the next connection
     surveyed = false;
     inFlight.clear();  // sent again on the next connection, as it had no reply
+    unreadable = 0;
+    resendWaiting = false;
     changed = true;
   }
   const std::string bytes = link_ble::takeReceived();
@@ -53,6 +57,10 @@ bool Link::loop() {
       else handle(r.message);
       changed = true;
     }
+  }
+  if (resendWaiting && millis() - unreadableAt >= RESEND_MS) {
+    resendWaiting = false;
+    sendNext();
   }
   if (!inFlight.empty() && millis() - sentAt > REPLY_MS) {
     Serial.printf("LINK no reply %s\n", inFlight.c_str());
@@ -103,11 +111,19 @@ void Link::handle(JsonDocument &message) {
     onDrawing(message);
   } else if (type == "reply") {
     const std::string scan = message["scan"] | "";
-    if (scan.empty()) {  // our frame was unreadable, so send it again
+    if (scan.empty()) {  // our frame was unreadable, so send it again after a wait
       inFlight.clear();
-      sendNext();
+      unreadable++;
+      Serial.printf("LINK unreadable %d %s\n", unreadable, (const char *)(message["reason"] | ""));
+      if (unreadable >= UNREADABLE_LIMIT) {
+        Serial.println("LINK stopped sending until the next connection");
+      } else {
+        resendWaiting = true;
+        unreadableAt = millis();
+      }
       return;
     }
+    unreadable = 0;
     const String result = message["result"] | "";
     Serial.printf("LINK reply %s %d %s %s\n", scan.c_str(), (int)(message["revision"] | 0), result.c_str(),
                   (const char *)(message["reason"] | ""));
@@ -200,9 +216,10 @@ void Link::sendMessage(const std::string &json) {
   link_ble::send(link_frame::header(parts), parts);
 }
 
-// The next accepted scan as a section, if connected, surveyed and nothing waiting for a reply
+// The next accepted scan as a section, if connected, surveyed, nothing waiting for a reply and
+// not held back after unreadable ones
 void Link::sendNext() {
-  if (!connected() || !surveyed || !inFlight.empty()) return;
+  if (!connected() || !surveyed || !inFlight.empty() || resendWaiting || unreadable >= UNREADABLE_LIMIT) return;
   const std::string scan = state.nextToSend();
   if (scan.empty()) return;
   const ScanLink *link = state.find(scan);

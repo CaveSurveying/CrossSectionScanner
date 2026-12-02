@@ -11,7 +11,7 @@
 class Link {
  public:
   static void logMemory(const char *when);  // free heap, largest block and lowest since start-up
-  static constexpr const char *FIRMWARE = "0.7.3";
+  static constexpr const char *FIRMWARE = "0.7.4";
 
   // beingDrawn says whether a scan's drawing screen is open, so SexyTopo's drawing waits
   void begin(ScanStore &store, bool (*beingDrawn)(const String &scan));
@@ -53,4 +53,9 @@ class Link {
   bool surveyed = false;
   std::string inFlight;  // scan sent and waiting for its reply
   unsigned long sentAt = 0, lastBytesAt = 0;
+  // After SexyTopo can't read a section, it is sent again after a wait, and not again this
+  // connection after several in a row
+  int unreadable = 0;
+  bool resendWaiting = false;
+  unsigned long unreadableAt = 0;
 };
