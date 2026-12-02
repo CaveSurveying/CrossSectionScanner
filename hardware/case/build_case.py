@@ -37,11 +37,12 @@ PARAMS = [
     ("wall", 2.4, "shell wall"),
     ("bodyH", 44, "body height, handle and head"),
     ("lidT", 4, "lid thickness"),
-    ("handleL", 70, "closed tube, part of the main part"),
+    ("handleL", 60, "closed tube, part of the main part"),
     ("handleW", 36, ""),
     ("handleR", 8, "handle edge radius"),
     ("handleEnd", 10, "solid front end of the handle below the wire passage, takes the lid's tongue"),
-    # E32R35T board, LCDwiki E32R35T_Size.pdf (docs/). Top end (antenna) forward, USB-C to the rear
+    # E32R35T board, LCDwiki E32R35T_Size.pdf (docs/). The picture is turned 180° (TN panel's good side), so the
+    # USB-C end is forward, the top end (antenna) to the rear and the plug edge on the left
     ("boardL", 101.5, ""),
     ("boardW", 55.5, ""),
     ("pcbT", 1.6, ""),
@@ -52,21 +53,22 @@ PARAMS = [
     ("padD", 5.6, "hole pads, boss and pillar size"),
     ("rtpL", 84.36, "touch panel outline"),
     ("rtpW", 55.0, ""),
-    ("rtpFront", 8.37, "touch outline from the board's top end"),
+    ("rtpTop", 8.37, "touch outline from the board's top (antenna) end"),
     ("winL", 77.84, "touch visible area, the window"),
     ("winW", 50.56, ""),
-    ("winFront", 10.78, ""),
-    ("plugSpace", 4, "beside the plug edge (right) for plugs and wires, measure"),
-    ("usbPlugL", 12, "right-angle plug in the board's USB-C, reaches into the handle"),
+    ("winTop", 10.78, ""),
+    ("plugSpace", 4, "beside the plug edge (left) for plugs and wires, measure"),
+    ("usbPlugL", 12, "right-angle plug in the board's USB-C, between the board and the front wall"),
     ("filmT", 0.2, "screen sealing film between the touch face and the top wall"),
     ("pocketD", 0.5, "pocket in the top wall's inside for the touch outline and film"),
-    ("headL", "=boardL + 0.8 + 2 * wall", ""),
+    ("rearBay", 11, "head behind the board, so the button fits behind the cells"),
+    ("headL", "=rearBay + boardL + usbPlugL + 0.8 + 2 * wall", ""),
     ("headW", "=boardW + plugSpace + 0.6 + 2 * wall", ""),
     ("headR", 3, "head edge radius"),
     ("frontX", "=handleL + headL", "front face of the body"),
     ("axisZ", "=bodyH / 2", "lidar axis height"),
-    ("boardX0", "=frontX - wall - 0.3 - boardL", "board's USB-C end"),
-    ("boardY0", "=-headW / 2 + wall + 0.3 + plugSpace", "board's plug edge"),
+    ("boardX0", "=frontX - wall - 0.3 - usbPlugL - boardL", "board's top (antenna) end"),
+    ("boardY0", "=-headW / 2 + wall + 0.3", "board's right edge, the plug edge is on the left"),
     ("boardYc", "=boardY0 + boardW / 2", ""),
     ("touchZ", "=bodyH - wall + pocketD - filmT", "touch face"),
     ("pcbZ1", "=touchZ - screenT", "PCB front face"),
@@ -100,23 +102,19 @@ PARAMS = [
     ("plateGrooveY", 26.5, "plate groove loop centre line, round the screws and dowels"),
     ("plateGrooveZ0", 6, ""),
     ("plateGrooveZ1", 27, ""),
-    # lidar cable, out of the left side of the base, back into a PG7 gland
+    # lidar cable, out of the left side of the base, a U back into a PG7 gland in the head's left wall
     ("cableD", 5, ""),
     ("cableExitH", 5, "cable centre above the lidar mounting face, measure"),
     ("bootL", 10, "strain relief boot, measure"),
     ("bootD", 8, "measure"),
-    ("cableBendR", 10, ""),
-    ("glandDist", 35, "cable exit to the gland face"),
     ("cableX", "=frontX + plateT + cableExitH", ""),
-    ("glandX", "=cableX - glandDist", "gland face, front of the side pod"),
-    ("glandY", "=lidarS / 2 + bootL + cableBendR", "gland axis"),
-    ("glandHoleD", 12.7, "PG7, typical sizes, measure"),
-    ("glandOutD", 15, ""),
-    ("glandOutL", 18, ""),
-    ("glandNutD", 17.3, "lock nut across corners"),
+    ("glandX", "=frontX - wall - 1 - glandNutD / 2", "gland axis, as far forward as its lock nut allows"),
+    ("glandHoleD", 12.7, "PG7, thread 12.5 x 6 long (Pro Power PP002699, docs/ProPower_PP002699_PG7_cable_gland.pdf)"),
+    ("glandOutD", 16.2, "body and cap, 14 across flats"),
+    ("glandOutL", 18, "out from the wall, measure"),
+    ("glandNutD", 17.3, "lock nut across corners, not in the datasheet, measure"),
     ("glandNutT", 4, ""),
-    ("podL", 28, "sealed side pod behind the gland face"),
-    ("podY", "=glandY + glandNutD / 2 + wall + 0.5", "outer side of the pod"),
+    ("cableUY", "=headW / 2 + glandOutL + 3", "where the U's straight legs end"),
     # RPLIDAR C1, datasheet
     ("lidarS", 55.6, "base square"),
     ("lidarBaseH", 23.1, ""),
@@ -130,7 +128,8 @@ PARAMS = [
     ("cellPitch", 20, ""),
     ("frameT", 3, "board frame, cradles the cells, pillars up to the board's holes"),
     ("frameZ0", "=pcbZ0 - backT - 0.5 - frameT", ""),
-    ("cellX0", "=frontX - wall - 0.3 - 5 - cellL", "cells forward, away from the IMU"),
+    ("frontBay", 28, "in front of the cells, USB socket (right) and boost (left) behind the front lid bosses"),
+    ("cellX0", "=frontX - wall - 0.3 - frontBay - cellL", ""),
     ("cellZc", "=frameZ0 + 0.75 - cellD / 2", "cell axis height"),
     ("strapT", 2, "cell straps"),
     ("strapW", 6, ""),
@@ -145,7 +144,8 @@ PARAMS = [
     ("lidInsD", 4.0, "M3 heat-set insert"),
     ("lidScrewD", 3.4, ""),
     ("lidX1", "=cellX0 + 3.5", ""),
-    ("lidX2", "=frontX - 9", ""),
+    ("lidX2", "=frontX - 9", "right front"),
+    ("lidX2L", "=glandX - glandNutD / 2 - lidBossD / 2 - 1", "left front, behind the gland nut"),
     ("lidY", "=headW / 2 - 5.6", "clear of the groove"),
     # IMU (GY-85) upright on standoffs from the tail end wall
     ("imuL", 22, "upright"),
@@ -156,23 +156,29 @@ PARAMS = [
     ("imuZ0", 15, "above the lanyard block"),
     ("imuPostD", 5, ""),
     # controls, fittings and wiring
-    ("btnX", 50, "thumb button on the handle top, clear of the USB plug"),
-    ("btnD", 12, "panel switch hole"),
-    ("ringOD", 17, "guard ring"),
-    ("ringID", 14, ""),
-    ("ringH", 2, ""),
+    # RJS 19 mm stainless switch, RJS1N1S-19-F-BS-67J (docs/RJS1N1S-19_switch.pdf), momentary 1NO, IP67
+    ("btnX", "=handleL + wall + 13.5", "on the head's left side wall, in the bay behind the cells"),
+    ("btnZ", 17.5, "low, so the body passes under the board frame"),
+    ("btnD", 19, "panel hole"),
+    ("btnFlangeD", 25.2, "hex flange across corners, 22 across flats"),
+    ("btnFlangeT", 2, "proud of the wall"),
+    ("btnDepth", 24, "behind the panel, terminals included"),
+    ("btnNutD", 24, "nut, not in the datasheet, measure"),
+    ("btnNutT", 3, "measure"),
     ("usbBodyD", 16, "nut and body inside"),
     ("usbBodyL", 20, ""),
-    ("usbX", "=handleL + wall + usbBodyD / 2 + 3", "USB-C screw-cap socket, right side under the board"),
+    ("usbX", "=cellX0 + cellL + 1 + usbBodyD / 2", "USB-C screw-cap socket, right side in the front bay, a short lead to the board's plug"),
     ("usbZ", 16, ""),
     ("usbD", 12.2, "panel hole, measure the socket"),
     ("boostL", 15, "5 V boost, choose a module this size"),
     ("boostW", 14, ""),
     ("boostT", 6, ""),
-    ("boostX0", "=handleL + wall + flangeW + 8", "left side under the board"),
+    ("boostX0", "=cellX0 + cellL + 1", "left side in the front bay, low, under the gland nut"),
+    ("boostY0", "=lidY - lidBossD / 2 - 0.5 - boostW", "inside the left front lid boss"),
+    ("boostZ0", "=lidT + flangeT + 1", ""),
     ("lanyardD", 4, ""),
     ("lanyardBlock", 8, "solid block in the tail for the lanyard hole"),
-    ("wireRibY", -9, "wire channel along the handle top, right of the button"),
+    ("wireRibY", -9, "wire channel along the handle top for the IMU wires"),
     ("wireRibH", 6, ""),
     ("wireRibT", 1.2, ""),
 ]
@@ -299,21 +305,13 @@ def make_params():
 def body_outer(prefix):
     handle = rrect(f"{prefix}Handle", 0, P("handleL"), P("handleW"), 0, P("bodyH"), P("handleR"))
     head = rrect(f"{prefix}Head", P("handleL"), P("headL"), P("headW"), 0, P("bodyH"), P("headR"))
-    # sealed side pod, the gland in its front face; the cable runs to it in the open
-    pod_y0 = f"{P('headW')} / 2 - {P('headR')} - 1"
-    pod = rrect(f"{prefix}Pod", f"{P('glandX')} - {P('podL')}", P("podL"),
-                f"{P('podY')} - {ex(pod_y0)}", 0, P("bodyH"), P("headR"), f"({P('podY')} + {ex(pod_y0)}) / 2")
-    return fuse(f"{prefix}Outer", [handle, head, pod])
+    return fuse(f"{prefix}Outer", [handle, head])
 
 
 def sealed_inset(name, d, z0, h):
-    """The lid's sealed outline (head and the pod behind the gland) in plan, moved in by d."""
-    head = box(f"{name}_h", f"{P('handleL')} + {ex(d)}", f"-({P('headW')} / 2 - {ex(d)})", z0,
+    """The lid's sealed outline (the head) in plan, moved in by d."""
+    return box(name, f"{P('handleL')} + {ex(d)}", f"-({P('headW')} / 2 - {ex(d)})", z0,
                f"{P('headL')} - 2 * {ex(d)}", f"{P('headW')} - 2 * {ex(d)}", h)
-    y0 = f"{P('headW')} / 2 - {P('headR')} - 1"  # inside the head, joins it
-    pod = box(f"{name}_p", f"{P('glandX')} - {P('podL')} + {ex(d)}", y0, z0,
-              f"{P('podL')} - 2 * {ex(d)}", f"{P('podY')} - {ex(d)} - {ex(y0)}", h)
-    return fuse(name, [head, pod])
 
 
 def side_boss(name, x, y, sign, z0, z1, d):
@@ -331,12 +329,9 @@ def board_hole_points():
 
 
 def lid_boss_points():
-    """(x, y, sign) of the lid screws on the side walls; the pod screw is separate."""
-    return [(P(x), f"{s} * {P('lidY')}", s) for x in ("lidX1", "lidX2") for s in (1, -1)]
-
-
-def pod_boss_point():
-    return f"{P('glandX')} - {P('podL')} + 6", f"{P('podY')} - 6"
+    """(x, y, sign) of the lid screws on the side walls; the left front one sits behind the gland."""
+    return [(P(x), f"{s} * {P('lidY')}", s) for x, s in
+            (("lidX1", 1), ("lidX1", -1), ("lidX2L", 1), ("lidX2", -1))]
 
 
 def clamp_points():
@@ -398,8 +393,6 @@ def make_main():
     adds = [flange]
     for i, (x, y, s) in enumerate(lid_boss_points()):
         adds.append(side_boss(f"MLidBoss{i}", x, y, s, P("lidT"), P("frameZ0"), P("lidBossD")))
-    px, py = pod_boss_point()
-    adds.append(cyl("MPodBoss", "z", px, py, P("lidT"), P("lidBossD"), f"{top_in} - {P('lidT')} + 0.5"))
     for i, (x, y, s) in enumerate(clamp_points()):
         adds.append(side_boss(f"MClampBoss{i}", x, y, s, f"{P('strapZ0')} + {P('strapT')}", P("frameZ0"),
                               P("clampBossD")))
@@ -417,21 +410,19 @@ def make_main():
                     f"{P('wireRibH')} + 0.5"))
     body = common("MBody", [fuse("MAdds", [shell] + adds), shell0])
 
-    ring = cut("MRing", cyl("MRingO", "z", P("btnX"), 0, f"{P('bodyH')} - 0.5", P("ringOD"), f"{P('ringH')} + 0.5"),
-               cyl("MRingI", "z", P("btnX"), 0, f"{P('bodyH')} - 1", P("ringID"), f"{P('ringH')} + 2"))
-    body = fuse("MBodyRing", [body, ring])
+    side = f"{P('headW')} / 2"  # outside of the head's left wall
 
-    bx1 = f"{P('boardX0')} + {P('boardL')}"  # board's top end
+    bx0 = P("boardX0")  # board's top end
     holes = [
         # pocket for the touch panel and film inside, window widening outwards for the stylus
-        box("MPocket", f"{bx1} - {P('rtpFront')} - {P('rtpL')} - 0.2", f"{P('boardYc')} - {P('rtpW')} / 2 - 0.2",
+        box("MPocket", f"{bx0} + {P('rtpTop')} - 0.2", f"{P('boardYc')} - {P('rtpW')} / 2 - 0.2",
             f"{top_in} - 0.01", f"{P('rtpL')} + 0.4", f"{P('rtpW')} + 0.4", f"{P('pocketD')} + 0.01"),
-        frustum("MWindow", f"{bx1} - {P('winFront')} - {P('winL')}", f"{bx1} - {P('winFront')}",
+        frustum("MWindow", f"{bx0} + {P('winTop')}", f"{bx0} + {P('winTop')} + {P('winL')}",
                 f"{P('boardYc')} - {P('winW')} / 2", f"{P('boardYc')} + {P('winW')} / 2",
                 f"{top_in} + {P('pocketD')} - 0.01", f"{P('bodyH')} + 0.01"),
-        cyl("MBtnHole", "z", P("btnX"), 0, f"{top_in} - 1", P("btnD"), f"{w} + {P('ringH')} + 3"),
+        cyl("MBtnHole", "y", P("btnX"), f"{side} - {w} - 1", P("btnZ"), P("btnD"), f"{w} + 2"),
         cyl("MUsbHole", "y", P("usbX"), f"-{P('headW')} / 2 - 1", P("usbZ"), P("usbD"), f"{w} + 2"),
-        cyl("MGlandHole", "x", f"{P('glandX')} - {w} - 1", P("glandY"), P("axisZ"), P("glandHoleD"), f"{w} + 2"),
+        cyl("MGlandHole", "y", P("glandX"), f"{side} - {w} - 1", P("axisZ"), P("glandHoleD"), f"{w} + 2"),
         cyl("MLanyardHole", "y", f"{w} + {P('lanyardBlock')} / 2", -30, f"({w} + {P('lanyardBlock')}) / 2",
             P("lanyardD"), 60),
         tongue_box("MTongueSlot", 0.2),
@@ -445,7 +436,6 @@ def make_main():
                          f"{P('dowelDepth')} + 1"))
     for i, (x, y, _) in enumerate(lid_boss_points()):
         holes.append(cyl(f"MLidIns{i}", "z", x, y, f"{P('lidT')} - 1", P("lidInsD"), 7))
-    holes.append(cyl("MPodIns", "z", px, py, f"{P('lidT')} - 1", P("lidInsD"), 7))
     for i, (x, y, _) in enumerate(clamp_points()):
         holes.append(cyl(f"MClampIns{i}", "z", x, y, f"{P('strapZ0')} + {P('strapT')} - 1", P("clampInsD"), 5))
     for i, (x, y) in enumerate(board_hole_points()):  # blind, 1 mm short of the outside
@@ -466,7 +456,7 @@ def make_lid():
     groove = cut("LGroove", sealed_inset("LGrooveO", gi, f"{P('lidT')} - {P('grooveD')}", f"{P('grooveD')} + 1"),
                  sealed_inset("LGrooveI", go, f"{P('lidT')} - {P('grooveD')} - 1", f"{P('grooveD')} + 3"))
     holes = [groove]
-    pts = [(x, y) for x, y, _ in lid_boss_points()] + [pod_boss_point()]
+    pts = [(x, y) for x, y, _ in lid_boss_points()]
     for i, (x, y) in enumerate(pts):
         holes.append(cyl(f"LScrew{i}", "z", x, y, -1, P("lidScrewD"), f"{P('lidT')} + 2"))
         holes.append(cyl(f"LHead{i}", "z", x, y, -1, 6, 3))
@@ -506,12 +496,11 @@ def make_plate():
 
 
 def make_frame():
-    w = P("wall")
-    y1 = f"{P('headW')} / 2 - {w} - 0.3"
-    y0 = f"{P('boardY0')} + 0.5"  # wires from the plug edge pass down beside it
+    y0 = f"-({P('headW')} / 2 - {P('wall')} - 0.3)"
+    y1 = f"{P('boardY0')} + {P('boardW')} - 0.5"  # wires from the plug edge pass down beside it
     top = f"{P('frameZ0')} + {P('frameT')}"
-    frame = box("FBox", P("boardX0"), y0, P("frameZ0"), f"{P('frontX')} - {w} - 0.3 - {P('boardX0')}",
-                f"{y1} - {ex(y0)}", P("frameT"))
+    # ends at the board's USB end, so the plug and its cable pass down in front of it
+    frame = box("FBox", P("boardX0"), y0, P("frameZ0"), P("boardL"), f"{y1} - {ex(y0)}", P("frameT"))
     pillars = [cyl(f"FPillar{i}", "z", x, y, f"{top} - 0.01", P("padD"), f"{P('pcbZ0')} - {ex(top)} + 0.01")
                for i, (x, y) in enumerate(board_hole_points())]
     tools = []
@@ -535,18 +524,18 @@ def make_strap(n, x):
 
 
 def make_board():
-    """E32R35T as blocks: touch panel, PCB, parts on the back, USB-C with its plug, plugs on the right edge."""
+    """E32R35T as blocks: touch panel, PCB, parts on the back, USB-C with its plug forward, plugs on the left edge."""
     x0, yc, y0 = P("boardX0"), P("boardYc"), P("boardY0")
     x1 = f"{x0} + {P('boardL')}"
     b0 = P("pcbZ0")
     return fuse("Board", [
-        box("DScreen", f"{x1} - {P('rtpFront')} - {P('rtpL')}", f"{yc} - {P('rtpW')} / 2", P("pcbZ1"),
+        box("DScreen", f"{x0} + {P('rtpTop')}", f"{yc} - {P('rtpW')} / 2", P("pcbZ1"),
             P("rtpL"), P("rtpW"), P("screenT")),
         box("DPcb", x0, y0, b0, P("boardL"), P("boardW"), P("pcbT")),
         box("DBack", f"{x0} + 7", y0, f"{b0} - {P('backT')}", f"{P('boardL')} - 14", P("boardW"), P("backT")),
-        box("DUsbC", f"{x0} - 0.5", f"{yc} - 4.5", f"{b0} - 3.3", 8, 9, 3.3),
-        box("DUsbPlug", f"{x0} - {P('usbPlugL')}", f"{yc} - 6", f"{b0} - 8", f"{P('usbPlugL')} - 0.5", 12, 9),
-        box("DPlugs", f"{x0} + 10", f"{y0} - {P('plugSpace')}", f"{b0} - 5", f"{P('boardL')} - 20",
+        box("DUsbC", f"{x1} - 7.5", f"{yc} - 4.5", f"{b0} - 3.3", 8, 9, 3.3),
+        box("DUsbPlug", f"{x1} + 0.5", f"{yc} - 6", f"{b0} - 8", f"{P('usbPlugL')} - 0.5", 12, 9),
+        box("DPlugs", f"{x0} + 10", f"{y0} + {P('boardW')} - 5", f"{b0} - 5", f"{P('boardL')} - 20",
             f"{P('plugSpace')} + 5", 5),
     ])
 
@@ -562,29 +551,37 @@ def make_dummies():
     cells = [cyl(f"Cell{i}", "x", P("cellX0"), f"{sy} * {P('cellPitch')} / 2", P("cellZc"), P("cellD"), P("cellL"))
              for i, sy in enumerate((1, -1))]
     imu = box("IMU", P("imuX0"), f"-{P('imuW')} / 2", P("imuZ0"), P("imuT"), P("imuW"), P("imuL"))
-    boost = box("Boost", P("boostX0"), f"{P('headW')} / 2 - {P('wall')} - {P('boostW')} - 1",
-                f"{P('frameZ0')} - {P('boostT')} - 0.5", P("boostL"), P("boostW"), P("boostT"))
+    boost = box("Boost", P("boostX0"), P("boostY0"), P("boostZ0"), P("boostL"), P("boostW"), P("boostT"))
     usb = cyl("UsbSocket", "y", P("usbX"), f"-{P('headW')} / 2 + {P('wall')}", P("usbZ"), P("usbBodyD"),
               P("usbBodyL"))
-    switch = cyl("Switch", "z", P("btnX"), 0, f"{P('bodyH')} - {P('wall')} - 18", f"{P('btnD')} - 0.2", 20)
-    w, gx = P("wall"), P("glandX")
-    gland = fuse("Gland", [
-        cyl("DGlandOut", "x", gx, P("glandY"), P("axisZ"), P("glandOutD"), P("glandOutL")),
-        cyl("DGlandThread", "x", f"{gx} - {w}", P("glandY"), P("axisZ"), f"{P('glandHoleD')} - 0.2", w),
-        cyl("DGlandNut", "x", f"{gx} - {w} - {P('glandNutT')}", P("glandY"), P("axisZ"), P("glandNutD"),
-            P("glandNutT")),
+    w, side = P("wall"), f"{P('headW')} / 2"  # outside of the head's left wall
+    inner = f"{side} - {w}"
+    switch = fuse("Switch", [
+        cyl("DSwitchFlange", "y", P("btnX"), side, P("btnZ"), P("btnFlangeD"), P("btnFlangeT")),
+        cyl("DSwitchBody", "y", P("btnX"), f"{inner} - {P('btnDepth')}", P("btnZ"), f"{P('btnD')} - 0.2",
+            f"{P('btnDepth')} + {w}"),
+        cyl("DSwitchNut", "y", P("btnX"), f"{inner} - {P('btnNutT')}", P("btnZ"), P("btnNutD"), P("btnNutT")),
     ])
+    gx = P("glandX")
+    gland = fuse("Gland", [
+        cyl("DGlandOut", "y", gx, side, P("axisZ"), P("glandOutD"), P("glandOutL")),
+        cyl("DGlandThread", "y", gx, inner, P("axisZ"), f"{P('glandHoleD')} - 0.2", w),
+        cyl("DGlandNut", "y", gx, f"{inner} - {P('glandNutT')}", P("axisZ"), P("glandNutD"), P("glandNutT")),
+    ])
+    # out of the base to the left, a U of radius (cableX - glandX) / 2, back in through the gland
     boot_end = f"{P('lidarS')} / 2 + {P('bootL')}"
+    r = f"({P('cableX')} - {gx}) / 2"
     bend = doc.addObject("Part::Torus", "DCableBend")
-    setx(bend, "Radius1", P("cableBendR"))
+    setx(bend, "Radius1", r)
     setx(bend, "Radius2", f"{P('cableD')} / 2")
-    bend.Angle3 = 90
-    place(bend, f"{P('cableX')} - {P('cableBendR')}", boot_end, P("axisZ"))
+    bend.Angle3 = 180
+    place(bend, f"{gx} + {r}", P("cableUY"), P("axisZ"))
     cable = fuse("Cable", [
         cyl("DCableBoot", "y", P("cableX"), f"{P('lidarS')} / 2", P("axisZ"), P("bootD"), P("bootL")),
+        cyl("DCableOut", "y", P("cableX"), boot_end, P("axisZ"), P("cableD"), f"{P('cableUY')} - {boot_end}"),
         bend,
-        cyl("DCableRun", "x", f"{gx} - 12", P("glandY"), P("axisZ"), P("cableD"),
-            f"{P('cableX')} - {P('cableBendR')} - {gx} + 12"),
+        cyl("DCableIn", "y", gx, f"{inner} - {P('glandNutT')} - 3", P("axisZ"), P("cableD"),
+            f"{P('cableUY')} - ({inner} - {P('glandNutT')} - 3)"),
     ])
     return [lidar, make_board(), *cells, imu, boost, usb, switch, gland, cable]
 

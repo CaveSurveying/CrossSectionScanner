@@ -6,3 +6,8 @@ hardware/case/stl/
 *.FCStd1
 tmp/
 *-status-*.md
+# Datasheets, drawings and photos we didn't write stay local
+docs/*.pdf
+*.jpg
+*.jpeg
+*.png
