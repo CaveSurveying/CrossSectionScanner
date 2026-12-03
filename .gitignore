@@ -11,3 +11,5 @@ docs/*.pdf
 *.jpg
 *.jpeg
 *.png
+# Pictures made from our own model
+!docs/images/*.png
